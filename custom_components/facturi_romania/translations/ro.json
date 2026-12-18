@@ -110,6 +110,11 @@
       "trimite_index": {
         "name": "Trimite indexul"
       }
+    },
+    "calendar": {
+      "calendar": {
+        "name": "Calendar"
+      }
     }
   },
   "issues": {

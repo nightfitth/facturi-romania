@@ -110,6 +110,11 @@
       "trimite_index": {
         "name": "Send index"
       }
+    },
+    "calendar": {
+      "calendar": {
+        "name": "Calendar"
+      }
     }
   },
   "issues": {

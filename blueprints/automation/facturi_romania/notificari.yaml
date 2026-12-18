@@ -1,0 +1,53 @@
+blueprint:
+  name: "Facturi România: notificări"
+  description: Te anunță când vine o factură, când se apropie scadența și în prima zi în care poți trimite indexul, pentru toate conturile.
+  domain: automation
+  source_url: https://github.com/nightfitth/facturi-romania/blob/main/blueprints/automation/facturi_romania/notificari.yaml
+  homeassistant:
+    min_version: 2025.8.0
+  input:
+    zile:
+      name: Cu câte zile înainte de scadență
+      description: Primești un anunț atunci și încă unul în ziua scadenței.
+      default: 3
+      selector: { number: { min: 0, max: 14, mode: slider } }
+    ora:
+      name: Ora la care se verifică scadențele și autocitirea
+      default: "09:00:00"
+      selector: { time: {} }
+    actiune:
+      name: Ce să facă
+      description: "Textul e în variabila {{ mesaj }}. Fără altă alegere, apare o notificare în Home Assistant."
+      default:
+        - action: persistent_notification.create
+          data: { title: Facturi, message: "{{ mesaj }}" }
+      selector: { action: {} }
+mode: queued
+max: 20
+triggers:
+  - { trigger: event, id: factura, event_type: facturi_romania_factura_noua }
+  - { trigger: time, id: zilnic, at: !input ora }
+variables:
+  zile: !input zile
+  mesaj: >-
+    {%- if trigger.id == 'factura' -%}
+      Factură nouă {{ trigger.event.data.nume }}: {{ '%.2f' | format(trigger.event.data.suma) }} lei.
+    {%- else -%}
+      {%- set ns = namespace(o=[]) -%}
+      {%- for s in integration_entities('facturi_romania') if has_value(s) -%}
+        {%- set loc = device_attr(s, 'name_by_user') or device_attr(s, 'name') -%}
+        {%- if is_state_attr(s, 'device_class', 'date') -%}
+          {%- set n = (as_datetime(states(s)).date() - now().date()).days -%}
+          {%- if n == 0 -%}
+            {%- set ns.o = ns.o + [loc ~ ': scadența e azi.'] -%}
+          {%- elif n == zile | int -%}
+            {%- set ns.o = ns.o + [loc ~ ': scadența e pe ' ~ as_datetime(states(s)).strftime('%d.%m') ~ '.'] -%}
+          {%- endif -%}
+        {%- elif state_attr(s, 'de_la') | string == now().date() | string -%}
+          {%- set ns.o = ns.o + [loc ~ ': poți trimite indexul' ~ (' până pe ' ~ as_datetime(state_attr(s, 'pana_la') | string).strftime('%d.%m') if state_attr(s, 'pana_la')) ~ '.'] -%}
+        {%- endif -%}
+      {%- endfor -%}
+      {{ ns.o | join(' ') }}
+    {%- endif -%}
+conditions: "{{ mesaj | trim != '' }}"
+actions: !input actiune

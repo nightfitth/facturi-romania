@@ -2,6 +2,8 @@
 
 Vezi în Home Assistant cât ai de plată și până când, citit din conturile tale de la furnizori.
 
+![Cardul Facturi România, cu date inventate](docs/card.png)
+
 | Furnizor | Cont | Stare |
 |---|---|---|
 | Digi | digi.ro, cu cod SMS | funcționează |
@@ -15,6 +17,16 @@ Pentru fiecare loc de consum ai trei senzori: **De plată** (cu ultimele 12 fact
 `pana_la` arată perioada). Scrii indexul în **Index de trimis** și apeși **Trimite indexul**. Nu pleacă nimic singur. Un index mai
 mic decât ultimul sau cu peste 5000 kWh mai mare este refuzat, iar contoarele cu mai multe indexuri (prosumatori, zi/noapte) nu sunt
 acceptate încă.
+
+## Cardul, calendarul și notificările
+
+- **Cardul:** în orice panou, **Adaugă card → Facturi România**. Îți găsește singur toate conturile: totalul, scadențele, ultimele 12
+  facturi și, cât e deschisă autocitirea, trimiterea indexului (cu confirmare). Dacă nu apare după instalare, reîncarcă pagina.
+- **Calendarul:** scadențele și perioadele de autocitire apar în calendarul din Home Assistant.
+- **Notificările:** [importă automatizarea gata făcută](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fnightfitth%2Ffacturi-romania%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Ffacturi_romania%2Fnotificari.yaml)
+  și alegi doar cum vrei să fii anunțat: factură nouă, scadență apropiată, prima zi de autocitire. O factură apărută chiar cât
+  Home Assistant era oprit nu se anunță separat, dar scadența ei da.
+- **Pentru automatizările tale:** la fiecare factură nouă apare evenimentul `facturi_romania_factura_noua`, cu `nume`, `luna` și `suma`.
 
 ## Preț
 
@@ -37,6 +49,7 @@ Licența merge doar cu acel cont de furnizor și rămâne bună și după reinst
 
 ## Datele tale
 
+- **Descarcă diagnosticul** (din meniul integrării) conține sume și date, dar nu nume, conturi, parole sau chei.
 - Conturile, parolele și facturile tale nu ajung la autor: integrarea le folosește doar cu site-urile furnizorilor.
 - Când plătești sau când licența a expirat, integrarea trimite serverului de licențe doar codul contului (un cod scurt
   calculat din numele contului). La plată, Stripe îmi arată și datele pe care le completezi acolo, cum ar fi emailul.

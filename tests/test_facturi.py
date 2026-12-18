@@ -1,6 +1,6 @@
 """python tests/test_facturi.py, într-un mediu cu homeassistant instalat. Fără rețea: furnizorii sunt simulați."""
-import asyncio, base64, json, pathlib, re, shutil, sys, tempfile
-from datetime import date, timedelta
+import asyncio, base64, json, pathlib, re, shutil, socket, sys, tempfile
+from datetime import date, datetime, timedelta
 from unittest.mock import AsyncMock, patch
 
 ROOT = pathlib.Path(__file__).parent.parent
@@ -10,9 +10,13 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 from aiohttp import web
 from homeassistant import bootstrap, config_entries, loader
 from homeassistant.components.network.network import async_get_network
-from homeassistant.core import HomeAssistant
+from homeassistant.core import CoreState, HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
-from homeassistant.helpers import issue_registry as ir
+from homeassistant.helpers import device_registry as dr, issue_registry as ir
+from homeassistant.auth import auth_manager_from_config
+from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from homeassistant.setup import async_setup_component
+from homeassistant.util import dt as dt_util
 from custom_components.facturi_romania import digi, hidro, tsiasi
 from custom_components.facturi_romania.const import DOMAIN, IndexRefuzat, LoginRefuzat
 
@@ -121,12 +125,17 @@ async def in_ha():
     priv = Ed25519PrivateKey.generate()
     cheie = lambda cod, zi: f'{zi:%Y%m%d}.{b64(priv.sign(f"{cod}|{zi:%Y%m%d}".encode()))}'
     tmp = tempfile.mkdtemp()
-    shutil.copytree(ROOT / 'custom_components', pathlib.Path(tmp, 'custom_components'))
+    for d in ('custom_components', 'blueprints'):
+        shutil.copytree(ROOT / d, pathlib.Path(tmp, d))
     hass = HomeAssistant(tmp)
     loader.async_setup(hass)
     hass.config_entries = config_entries.ConfigEntries(hass, {})
     await bootstrap.async_load_base_functionality(hass)
     await async_get_network(hass)   # clientul HTTP al HA are nevoie de el
+    hass.auth = await auth_manager_from_config(hass, [{'type': 'homeassistant'}], [])
+    with socket.create_server(('127.0.0.1', 0)) as s:   # port liber: 8123 e al HA-ului adevărat
+        port = s.getsockname()[1]
+    assert await async_setup_component(hass, 'http', {'http': {'server_host': '127.0.0.1', 'server_port': port}})
     F = {'L1': {'nume': 'Loc', 'de_plata': 12.5, 'scadenta': date(2027, 1, 5), 'ultima': 12.5, 'luni': [['2026-12', 12.5]]}}
     FH = {'L1': {**F['L1'], 'autocitire': {'deschisa': True, 'de_la': date(2026, 12, 22), 'pana_la': date(2026, 12, 26)}}}
     flux, citire = hass.config_entries.flow, {'raspuns': FH}
@@ -230,6 +239,51 @@ async def in_ha():
             n = await flux.async_configure(n['flow_id'], {'cod': '3'})
             assert n['reason'] == 'already_configured', n
             await hass.config_entries.async_remove(r['result'].entry_id)
+
+        # cardul e servit, calendarul are scadența și autocitirea, diagnosticul nu scapă date personale
+        url = next(u for u in hass.data['frontend_extra_module_url'].urls if '/facturi_romania/card.js?v=' in u)
+        async with async_get_clientsession(hass).get(f'http://127.0.0.1:{port}{url}') as card:
+            assert card.status == 200 and 'facturi-romania-card' in await card.text()
+        cal = unic('calendar')
+        zile = lambda a, b: hass.services.async_call('calendar', 'get_events', {'entity_id': cal, 'start_date_time': a, 'end_date_time': b}, blocking=True, return_response=True)
+        ev = (await zile(datetime(2026, 12, 1), datetime(2027, 2, 1)))[cal]['events']
+        assert [(x['start'], x['end'], x['summary']) for x in ev] == [('2026-12-22', '2026-12-27', 'Loc: autocitire'), ('2027-01-05', '2027-01-06', 'Loc: 12.50 lei')], ev
+        assert len((await zile(datetime(2027, 1, 1), datetime(2027, 1, 5)))[cal]['events']) == 0
+        diag = await (await (await loader.async_get_integration(hass, DOMAIN)).async_get_platform('diagnostics')).async_get_config_entry_diagnostics(hass, e)
+        assert diag['locuri'][0]['de_plata'] == 12.5 and not any(x in str(diag) for x in ('eu@x.ro', 'buna', "'Loc'")), diag
+
+        # notificările gata făcute: factură nouă, autocitire, scadență; nimic la o citire fără noutăți
+        hass.set_state(CoreState.running)   # automatizările ascultă abia după pornire
+        anunturi = []
+        hass.bus.async_listen('anunt', lambda x: anunturi.append(x.data['m']))
+        dev = dr.async_entries_for_config_entry(dr.async_get(hass), e.entry_id)[0]
+        dr.async_get(hass).async_update_device(dev.id, name_by_user='Acasă')
+        azi, luni = dt_util.now().date(), F['L1']['luni']
+
+        async def vine(raspuns, *mesaje):
+            anunturi.clear()
+            citire['raspuns'] = raspuns
+            await e.runtime_data.async_refresh()
+            await hass.async_block_till_done()
+            assert anunturi == list(mesaje), anunturi
+        noi = {**FH['L1'], 'scadenta': azi + timedelta(3), 'autocitire': {'deschisa': True, 'de_la': azi, 'pana_la': azi + timedelta(4)}}
+        ora = (dt_util.now() + timedelta(seconds=4)).time().replace(microsecond=0)
+        assert await async_setup_component(hass, 'automation', {'automation': [{'alias': 'n', 'use_blueprint': {'path': 'facturi_romania/notificari.yaml', 'input': {
+            'ora': str(ora), 'zile': 3, 'actiune': [{'event': 'anunt', 'event_data': {'m': '{{ mesaj }}'}}]}}}]})
+        await hass.async_block_till_done()
+        assert hass.states.async_all('automation')[0].state == 'on'
+        await vine({'L1': noi})                                                   # altă scadență, aceeași factură
+        await vine(OSError('cazut'))
+        noi = {**noi, 'luni': [*luni, ['2027-01', 12.5]]}                         # factura a venit cât era căzut, cu aceeași sumă
+        await vine({'L1': noi}, 'Factură nouă Acasă: 12.50 lei.')
+        await vine({'L1': noi})
+        await vine({'L1': {**noi, 'luni': []}})
+        await vine({'L1': noi}, 'Factură nouă Acasă: 12.50 lei.')                 # prima factură a unui contract nou
+        anunturi.clear()
+        await pana_cand(lambda: anunturi)
+        assert len(anunturi) == 1 and sorted(anunturi[0].replace('. A', '.|A').split('|')) == [
+            f'Acasă: poți trimite indexul până pe {azi + timedelta(4):%d.%m}.', f'Acasă: scadența e pe {azi + timedelta(3):%d.%m}.'], anunturi
+        citire['raspuns'] = FH
 
         # furnizorul cade, apoi refuză parola
         citire['raspuns'] = OSError('cazut')

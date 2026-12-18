@@ -1,0 +1,13 @@
+{
+  "entity": {
+    "binary_sensor": { "autocitire": { "default": "mdi:calendar-lock", "state": { "on": "mdi:calendar-check" } } },
+    "button": { "trimite_index": { "default": "mdi:send" } },
+    "calendar": { "calendar": { "default": "mdi:calendar-clock" } },
+    "number": { "index": { "default": "mdi:counter" } },
+    "sensor": {
+      "de_plata": { "default": "mdi:cash-clock" },
+      "scadenta": { "default": "mdi:calendar-alert" },
+      "ultima": { "default": "mdi:receipt-text" }
+    }
+  }
+}

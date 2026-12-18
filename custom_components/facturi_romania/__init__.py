@@ -3,15 +3,20 @@ from __future__ import annotations
 
 import logging
 from datetime import timedelta
+from pathlib import Path
 
 import aiohttp
 
+from homeassistant.components.frontend import add_extra_js_url
+from homeassistant.components.http import StaticPathConfig
 from homeassistant.const import Platform
 from homeassistant.core import callback
 from homeassistant.exceptions import ConfigEntryAuthFailed
-from homeassistant.helpers import issue_registry as ir
+from homeassistant.helpers import config_validation as cv
+from homeassistant.helpers import device_registry as dr, issue_registry as ir
 from homeassistant.helpers.event import async_call_later
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
+from homeassistant.loader import async_get_integration
 
 from . import hidro, tsiasi
 from .const import DOMAIN, SERVER, LoginRefuzat
@@ -19,7 +24,8 @@ from .digi import Digi
 from .licenta import cere_cheie, licenta
 
 _LOGGER = logging.getLogger(__name__)
-PLATFORMS = [Platform.BINARY_SENSOR, Platform.BUTTON, Platform.NUMBER, Platform.SENSOR]
+CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
+PLATFORMS = [Platform.BINARY_SENSOR, Platform.BUTTON, Platform.CALENDAR, Platform.NUMBER, Platform.SENSOR]
 REINCEARCA = 15 * 60   # secunde: după o eroare a furnizorului sau, cu licența expirată, până întreb iar dacă s-a plătit
 CITESTE = timedelta(hours=6)
 CITIRE = {'hidro': hidro.facturi, 'tsiasi': tsiasi.facturi}
@@ -55,7 +61,23 @@ class Coordonator(DataUpdateCoordinator):
         self.update_interval = CITESTE
         if self.digi and self.digi.cookies() != d['cookies']:
             self.hass.config_entries.async_update_entry(self.config_entry, data={**d, 'cookies': self.digi.cookies()})
+        self.anunta_facturi(out)
         return out
+
+    def anunta_facturi(self, nou: dict):
+        """Eveniment pentru automatizări. `self.data` sunt ultimele date bune, deci o pană a furnizorului nu înghite factura."""
+        nume = {i: d.name_by_user or d.name for d in dr.async_entries_for_config_entry(dr.async_get(self.hass), self.config_entry.entry_id) for i in d.identifiers}
+        for loc, d in nou.items():
+            if loc in (self.data or {}) and d['luni'] and d['luni'][-1][0] > max((x[0] for x in self.data[loc]['luni']), default=''):
+                luna, suma = d['luni'][-1]
+                self.hass.bus.async_fire(f'{DOMAIN}_factura_noua', {'nume': nume.get((DOMAIN, f'{self.config_entry.unique_id}_{loc}'), d['nume']), 'luna': luna, 'suma': suma})
+
+
+async def async_setup(hass, config) -> bool:
+    card = f'/{DOMAIN}/card.js'
+    await hass.http.async_register_static_paths([StaticPathConfig(card, str(Path(__file__).parent / 'www/card.js'), True)])
+    add_extra_js_url(hass, f'{card}?v={(await async_get_integration(hass, DOMAIN)).version}')   # versiunea nouă ocolește cache-ul
+    return True
 
 
 async def async_setup_entry(hass, entry) -> bool:
