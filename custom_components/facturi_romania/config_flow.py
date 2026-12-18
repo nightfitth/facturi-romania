@@ -51,6 +51,11 @@ class Flux(ConfigFlow, domain=DOMAIN):
         self._abort_if_unique_id_configured()
         return self.async_create_entry(title=f'{FURNIZORI[furnizor]} ({self._email})', data=data)
 
+    async def _gata_digi(self):
+        if self.source != 'reauth':   # te loghezi cu emailul sau cu ID-ul: licența ține de codul de client, același în ambele cazuri
+            self._email = await self._digi.client()
+        return await self._gata('digi', {'cookies': self._digi.cookies()})
+
     async def _cont(self, furnizor, user_input, pas=None):
         errors = {}
         if user_input:
@@ -64,7 +69,7 @@ class Flux(ConfigFlow, domain=DOMAIN):
                 self._digi = Digi()
                 if await self._digi.login(self._email, user_input['parola']):
                     return await self.async_step_cod()
-                return await self._gata('digi', {'cookies': self._digi.cookies()})
+                return await self._gata_digi()
             except LoginRefuzat:
                 errors['base'] = 'invalid_auth'
             except (OSError, aiohttp.ClientError, ValueError, KeyError, TypeError) as err:
@@ -87,7 +92,7 @@ class Flux(ConfigFlow, domain=DOMAIN):
         if user_input:
             try:
                 await self._digi.cod(user_input['cod'])
-                return await self._gata('digi', {'cookies': self._digi.cookies()})
+                return await self._gata_digi()
             except (OSError, aiohttp.ClientError):
                 errors['base'] = 'cannot_connect'
             except ValueError:

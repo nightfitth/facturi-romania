@@ -114,7 +114,8 @@ async def in_ha():
         assert r['reason'] == 'already_configured', r
 
         # Digi: parolă, apoi cod SMS
-        with patch.object(cf.Digi, 'login', AsyncMock(return_value=True)), patch.object(cf.Digi, 'cod', AsyncMock(side_effect=[ValueError, None])), \
+        with patch.object(cf.Digi, 'login', AsyncMock(return_value=True)), patch.object(cf.Digi, 'cod', AsyncMock(side_effect=[ValueError, None, None])), \
+                patch.object(cf.Digi, '_get', AsyncMock(return_value=('', '<strong>Cod client: </strong>12345678</p>'))), \
                 patch.object(cf.Digi, 'facturi', AsyncMock(return_value={'cont': F['L1']})):
             r = await porneste('digi')
             r = await flux.async_configure(r['flow_id'], {'email': 'd@x.ro', 'parola': 'p'})
@@ -125,6 +126,11 @@ async def in_ha():
             assert r['type'] == 'create_entry' and 'parola' not in r['data'], r
             await hass.async_block_till_done()
             assert len(hass.states.async_all('sensor')) == 6
+            assert r['result'].unique_id == 'digi_12345678' and r['data']['email'] == '12345678', r
+            n = await porneste('digi')   # același cont, cu ID-ul în loc de email: nu primește altă probă
+            n = await flux.async_configure(n['flow_id'], {'email': '12345678', 'parola': 'p'})
+            n = await flux.async_configure(n['flow_id'], {'cod': '3'})
+            assert n['reason'] == 'already_configured', n
             await hass.config_entries.async_remove(r['result'].entry_id)
 
         # furnizorul cade, apoi refuză parola

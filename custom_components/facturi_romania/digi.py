@@ -94,6 +94,13 @@ class Digi:
             raise ValueError('invalid_code')
         await self._get(str(d.get('message') or '/').replace(BASE, '') or '/')
 
+    async def client(self) -> str:
+        _, page = await self._get('/my-account/account-details')
+        m = re.search(r'Cod client:\s*</strong>\s*(\d+)', page)
+        if not m:
+            raise aiohttp.ClientError('DIGI: pagina contului s-a schimbat')
+        return m.group(1)
+
     async def facturi(self) -> dict:
         path, page = await self._get('/my-account/invoices')
         if path.startswith('/auth'):
