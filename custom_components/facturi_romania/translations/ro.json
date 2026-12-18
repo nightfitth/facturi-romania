@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "Facturi România",
-        "description": "Alege furnizorul. Fiecare cont e gratuit {zile} de zile, apoi are nevoie de o licență plătită.",
+        "description": "Alege furnizorul. Ai {zile} de zile gratuite pentru fiecare cont, cu toate funcțiile și fără card. După aceea, o plată mică pe an, doar dacă vrei să continui.",
         "menu_options": {
           "digi": "Digi",
           "hidro": "Hidroelectrica",
@@ -61,7 +61,7 @@
     "step": {
       "init": {
         "title": "Licență",
-        "description": "Valabil până pe {pana}.\n\nCodul contului: **{cod}**",
+        "description": "Ai toate funcțiile până pe **{pana}**.\n\nCa să continui un an, oferă-mi o cafea: **o singură plată, fără abonament**. Suma o vezi și o alegi înainte să plătești, iar licența se activează singură.\n\nCodul contului: {cod}",
         "menu_options": {
           "cafea": "Oferă-mi o cafea (licență pentru un an)",
           "cheie": "Am deja o cheie"
@@ -75,7 +75,7 @@
       }
     },
     "progress": {
-      "plata": "### [☕ Deschide pagina de plată]({link})\n\nPlata se face pe Stripe. Lasă fereastra asta deschisă: licența se activează singură, de obicei în cel mult două minute după plată."
+      "plata": "### [☕ Deschide pagina de plată]({link})\n\n1. Alegi suma și plătești cu cardul, pe Stripe.\n2. Te întorci aici. Lasă fereastra deschisă.\n3. Licența se activează singură, de obicei în două minute. Nu ai nimic de copiat."
     },
     "abort": {
       "fara_plata": "Nu am văzut încă plata. Dacă ai plătit, nu pierzi nimic: licența se activează singură când expiră perioada curentă sau dacă deschizi din nou fereastra asta."
@@ -120,7 +120,7 @@
   "issues": {
     "licenta": {
       "title": "Facturi România: perioada de probă sau licența s-a încheiat",
-      "description": "Facturile pentru {cont} nu se mai actualizează. Ca să continui încă un an, apasă „Află mai multe” și oferă-mi o cafea (plata se face pe Stripe). Licența se activează singură, în cel mult 15 minute. Dacă nu vrei licență, poți șterge contul din integrare."
+      "description": "Facturile pentru {cont} nu se mai actualizează. Datele și setările tale rămân.\n\n1. Apasă „Află mai multe”.\n2. Alege suma și plătește cu cardul, pe Stripe. O singură plată pentru un an, fără abonament.\n3. Atât: licența se activează singură, în cel mult 15 minute.\n\nDacă nu vrei licență, poți șterge contul din integrare."
     }
   },
   "exceptions": {

@@ -1,6 +1,12 @@
 # Facturi România pentru Home Assistant
 
-Vezi în Home Assistant cât ai de plată și până când, citit din conturile tale de la furnizori.
+**Integrare Home Assistant (HACS) pentru facturile la utilități din România: Digi, Hidroelectrica (iHidro) și Termo Service Iași.**
+Vezi cât ai de plată și până când, primești notificări de scadență și trimiți indexul la Hidroelectrica (autocitire), citit din
+conturile tale de la furnizori. Se configurează din interfață, fără YAML.
+
+*English: a Home Assistant custom integration (HACS) for Romanian utility bills: Digi (internet, TV, mobile), Hidroelectrica
+(electricity) and Termo Service Iași (building maintenance). Amount due, due date, last 12 bills, meter reading submission for
+Hidroelectrica, dashboard card, calendar and notification blueprint. Free for 45 days per account, then 25 lei per year.*
 
 ![Cardul Facturi România, cu date inventate](docs/card.png)
 
@@ -34,10 +40,14 @@ acceptate încă.
 Nu se reînnoiește și nu se plătește singură. Fără licență, senzorii devin indisponibili și primești un anunț în Home
 Assistant. Nimic altceva nu este afectat.
 
-**Cum plătești:** din anunț sau oricând din **Setări → Dispozitive și servicii → Facturi România → Configurare → Oferă-mi o
-cafea**. Alegi suma cu un slider, de la 25 de lei în sus (ce lași în plus e un mulțumesc, licența
-rămâne pentru un an), plătești pe Stripe, iar licența se activează singură. Dacă plătești cât ai încă licență, anul nou se adaugă la
-cel vechi; în perioada de probă, anul începe din ziua plății.
+**Cum plătești, în 3 pași:**
+
+1. **Setări → Dispozitive și servicii → Facturi România → Configurare → Oferă-mi o cafea.**
+2. Alegi suma, de la 25 de lei în sus, și plătești cu cardul pe Stripe. Ce lași în plus e un mulțumesc și nu schimbă licența.
+3. Te întorci în Home Assistant. Licența se activează singură, de obicei în două minute. Nu ai nimic de copiat.
+
+E o singură plată, nu un abonament. Dacă plătești cât ai încă licență, anul nou se adaugă la cel vechi; în perioada de probă, anul
+începe din ziua plății.
 
 Licența merge doar cu acel cont de furnizor și rămâne bună și după reinstalarea Home Assistant.
 
@@ -57,6 +67,22 @@ Licența merge doar cu acel cont de furnizor și rămâne bună și după reinst
 
 Integrare neoficială, fără legătură cu furnizorii. Dacă un furnizor își schimbă site-ul, citirea se poate opri până la o
 actualizare.
+
+## Întrebări frecvente
+
+**Cum văd factura Digi în Home Assistant?** Instalezi integrarea, alegi Digi, te loghezi cu contul de pe digi.ro și scrii codul
+primit prin SMS. Apar suma de plată, scadența și ultimele 12 facturi.
+
+**Cum trimit indexul la Hidroelectrica din Home Assistant?** Cât timp e deschisă autocitirea, scrii indexul în card și confirmi.
+Funcția e în beta, vezi tabelul de sus.
+
+**Pot avea mai multe conturi sau locuințe?** Da. Adaugi integrarea încă o dată pentru fiecare cont, iar cardul le adună pe toate.
+
+**Merge cu E.ON, ENGIE, PPC sau Electrica?** Nu încă. Sunt acceptați doar furnizorii din tabelul de sus.
+
+**Plătește facturile în locul meu?** Nu. Doar le citește.
+
+**Ce se întâmplă după cele 45 de zile dacă nu plătesc?** Senzorii acestei integrări devin indisponibili. Restul casei merge la fel.
 
 ## Teste
 

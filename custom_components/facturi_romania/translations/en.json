@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "Facturi România",
-        "description": "Choose the provider. Each account is free for {zile} days, then needs a paid licence.",
+        "description": "Choose the provider. Every account is free for {zile} days, with all features and no card. After that, a small yearly payment, only if you want to continue.",
         "menu_options": {
           "digi": "Digi",
           "hidro": "Hidroelectrica",
@@ -61,7 +61,7 @@
     "step": {
       "init": {
         "title": "Licence",
-        "description": "Valid until {pana}.\n\nAccount code: **{cod}**",
+        "description": "You have every feature until **{pana}**.\n\nTo continue for a year, buy me a coffee: **one payment, no subscription**. You see and choose the amount before paying, and the licence activates by itself.\n\nAccount code: {cod}",
         "menu_options": {
           "cafea": "Buy me a coffee (one-year licence)",
           "cheie": "I already have a key"
@@ -75,7 +75,7 @@
       }
     },
     "progress": {
-      "plata": "### [☕ Open the payment page]({link})\n\nYou pay on Stripe. Keep this window open: the licence activates by itself, usually within two minutes of the payment."
+      "plata": "### [☕ Open the payment page]({link})\n\n1. Choose the amount and pay by card, on Stripe.\n2. Come back here. Keep this window open.\n3. The licence activates by itself, usually within two minutes. Nothing to copy."
     },
     "abort": {
       "fara_plata": "The payment has not shown up yet. If you have paid, nothing is lost: the licence activates by itself when the current period ends, or when you open this window again."
@@ -120,7 +120,7 @@
   "issues": {
     "licenta": {
       "title": "Facturi România: the trial or licence has ended",
-      "description": "Bills for {cont} are no longer updated. To continue for another year, press \"Learn more\" and buy me a coffee (you pay on Stripe). The licence activates by itself within 15 minutes. If you do not want a licence, you can remove the account from the integration."
+      "description": "Bills for {cont} are no longer updated. Your data and settings are kept.\n\n1. Press \"Learn more\".\n2. Choose the amount and pay by card, on Stripe. One payment for a year, no subscription.\n3. That's it: the licence activates by itself within 15 minutes.\n\nIf you don't want a licence, you can delete the account from the integration."
     }
   },
   "exceptions": {
