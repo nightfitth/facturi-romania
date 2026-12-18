@@ -45,7 +45,7 @@ class Licenta:
         platit = verifica(cheie, cod)
         self.platit = platit if platit and platit > self.gratis else None
         self.pana = self.platit or self.gratis
-        self.link = f'{SERVER}/cafea?cod={cod}&de={de:%Y%m%d}'   # de la „de” se socotește prețul
+        self.link = f'{SERVER}/licenta?cod={cod}&de={de:%Y%m%d}'   # de la „de” se socotește prețul
 
     @property
     def activa(self) -> bool:

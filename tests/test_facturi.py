@@ -355,7 +355,7 @@ async def in_ha():
         await pana_cand(problema)
         await hass.async_block_till_done()
         assert val(bani) == 'unavailable' and e.state.value == 'loaded'
-        assert problema().learn_more_url.endswith(f'/cafea?cod={lic.cod}&de={azi - timedelta(76):%Y%m%d}') and not problema('cadou')
+        assert problema().learn_more_url.endswith(f'/licenta?cod={lic.cod}&de={azi - timedelta(76):%Y%m%d}') and not problema('cadou')
         await vechi(76, 'expirata', 'licenta')
         for server['stare'], server['cheie'] in ((502, None), (200, cheie('0' * 12, azi + timedelta(365))), (200, cheie(lic.cod, azi - timedelta(1)))):
             n = server['cereri']
@@ -374,7 +374,7 @@ async def in_ha():
         r = await opt.async_init(e.entry_id)
         assert r['step_id'] == 'platita' and not problema(), r
         r = await opt.async_configure(r['flow_id'], {'next_step_id': 'cafea'})
-        assert r['type'] == 'progress' and r['description_placeholders']['link'].endswith(f'/cafea?cod={lic.cod}&de={azi - timedelta(76):%Y%m%d}'), r
+        assert r['type'] == 'progress' and r['description_placeholders']['link'].endswith(f'/licenta?cod={lic.cod}&de={azi - timedelta(76):%Y%m%d}'), r
         await asyncio.sleep(0.3)
         assert (await opt.async_configure(r['flow_id']))['type'] == 'progress'
         server['cheie'] = cheie(lic.cod, azi + timedelta(730))

@@ -56,11 +56,13 @@ Fără licență, după zilele gratuite, senzorii devin indisponibili și prime�
 
 **Cum plătești, în 3 pași:**
 
-1. **Setări → Dispozitive și servicii → Facturi România → Configurare → Oferă-mi o cafea.**
-2. Vezi prețul tău și plătești cu cardul pe Stripe. Dacă vrei, poți lăsa mai mult, din slider.
+1. **Setări → Dispozitive și servicii → Facturi România → Configurare → Cumpără licența.**
+2. Vezi prețul tău și plătești cu cardul pe Polar, vânzătorul oficial. TVA-ul e inclus. Dacă vrei, poți plăti mai mult, din slider.
 3. Te întorci în Home Assistant. Licența se activează singură, de obicei în două minute. Nu ai nimic de copiat.
 
 Anul plătit începe după zilele gratuite, deci nu pierzi nicio zi.
+
+Nu ești mulțumit? Scrie în 14 zile de la plată și primești banii înapoi.
 
 Licența merge doar cu acel cont de furnizor și rămâne bună și după reinstalarea Home Assistant.
 
@@ -75,7 +77,7 @@ Licența merge doar cu acel cont de furnizor și rămâne bună și după reinst
 - **Descarcă diagnosticul** (din meniul integrării) conține sume și date, dar nu nume, conturi, parole sau chei.
 - Conturile, parolele și facturile tale nu ajung la autor: integrarea le folosește doar cu site-urile furnizorilor.
 - Când plătești sau când licența a expirat, integrarea trimite serverului de licențe doar codul contului (un cod scurt
-  calculat din numele contului) și, pe pagina de plată, ziua în care ai început proba. La plată, Stripe îmi arată și datele pe care le completezi acolo, cum ar fi emailul.
+  calculat din numele contului) și, pe pagina de plată, ziua în care ai început proba. La plată, Polar îmi arată și datele pe care le completezi acolo, cum ar fi emailul.
 - La Digi se păstrează doar sesiunea, nu parola. La ceilalți, parola rămâne în Home Assistant, ca la orice integrare cu cont.
 
 Integrare neoficială, fără legătură cu furnizorii. Dacă un furnizor își schimbă site-ul, citirea se poate opri până la o
