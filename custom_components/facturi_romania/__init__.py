@@ -20,13 +20,14 @@ from .licenta import cere_cheie, licenta
 
 _LOGGER = logging.getLogger(__name__)
 PLATFORMS = [Platform.SENSOR]
-REINCEARCA = 15 * 60   # cât de des întreb dacă s-a plătit, cât timp licența e expirată
+REINCEARCA = 15 * 60   # secunde: după o eroare a furnizorului sau, cu licența expirată, până întreb iar dacă s-a plătit
+CITESTE = timedelta(hours=6)
 CITIRE = {'hidro': hidro.facturi, 'tsiasi': tsiasi.facturi}
 
 
 class Coordonator(DataUpdateCoordinator):
     def __init__(self, hass, entry, lic):
-        super().__init__(hass, _LOGGER, config_entry=entry, name=entry.title, update_interval=timedelta(hours=6))
+        super().__init__(hass, _LOGGER, config_entry=entry, name=entry.title, update_interval=CITESTE)
         self.lic = lic
         self.digi = Digi(entry.data['cookies']) if entry.data['furnizor'] == 'digi' else None
 
@@ -40,15 +41,18 @@ class Coordonator(DataUpdateCoordinator):
             self.hass.config_entries.async_schedule_reload(self.config_entry.entry_id)   # pornirea cere cheia sau anunță
             raise UpdateFailed('perioada de probă sau licența s-a încheiat')
         d = self.config_entry.data
+        self.update_interval = timedelta(seconds=REINCEARCA)   # rămâne așa dacă citirea eșuează
         try:
-            if not self.digi:
-                return await self.hass.async_add_executor_job(CITIRE[d['furnizor']], d['email'], d['parola'])
-            out = await self.digi.facturi()
+            if self.digi:
+                out = await self.digi.facturi()
+            else:
+                out = await self.hass.async_add_executor_job(CITIRE[d['furnizor']], d['email'], d['parola'])
         except LoginRefuzat as err:
             raise ConfigEntryAuthFailed(f'{self.name}: reconectează contul') from err
         except (OSError, aiohttp.ClientError, ValueError, KeyError, TypeError) as err:   # rețea sau răspuns schimbat
             raise UpdateFailed(f'{self.name}: {err!r}') from err
-        if self.digi.cookies() != d['cookies']:
+        self.update_interval = CITESTE
+        if self.digi and self.digi.cookies() != d['cookies']:
             self.hass.config_entries.async_update_entry(self.config_entry, data={**d, 'cookies': self.digi.cookies()})
         return out
 

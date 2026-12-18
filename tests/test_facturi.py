@@ -131,6 +131,7 @@ async def in_ha():
         citire['raspuns'] = OSError('cazut')
         await e.runtime_data.async_refresh()
         assert val(bani) == 'unavailable' and not flux.async_progress()
+        assert e.runtime_data.update_interval == timedelta(minutes=15)
         citire['raspuns'] = LoginRefuzat()
         await e.runtime_data.async_refresh()
         await hass.async_block_till_done()
@@ -140,7 +141,7 @@ async def in_ha():
         r = await flux.async_configure(p['flow_id'], {'parola': 'buna'})
         assert r['reason'] == 'reauth_successful', r
         await hass.async_block_till_done()
-        assert val(bani) == '12.5'
+        assert val(bani) == '12.5' and e.runtime_data.update_interval == timedelta(hours=6)
 
         # ultima zi merge; până atunci serverul nu e întrebat nimic
         lic, azi = e.runtime_data.lic, date.today()
