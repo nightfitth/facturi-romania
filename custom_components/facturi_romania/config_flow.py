@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
-from datetime import date
+from datetime import timedelta
 
 import aiohttp
 import voluptuous as vol
@@ -11,11 +11,12 @@ import voluptuous as vol
 from homeassistant.config_entries import ConfigFlow, OptionsFlowWithReload
 from homeassistant.core import callback
 from homeassistant.helpers.selector import TextSelector, TextSelectorConfig, TextSelectorType
+from homeassistant.util import dt as dt_util
 
 from . import CITIRE
-from .const import DOMAIN, FURNIZORI, SERVER, LoginRefuzat
+from .const import DOMAIN, FURNIZORI, LoginRefuzat
 from .digi import Digi
-from .licenta import ZILE_PROBA, Licenta, cere_cheie, licenta
+from .licenta import ZILE_PROBA, ZILE_REDUCERE, cere_cheie, licenta, licenta_cont, verifica
 
 _LOGGER = logging.getLogger(__name__)
 PAUZA = 10   # secunde între două întrebări „s-a plătit?”
@@ -49,7 +50,10 @@ class Flux(ConfigFlow, domain=DOMAIN):
             return self.async_update_reload_and_abort(self._get_reauth_entry(), data=data)
         await self.async_set_unique_id(f'{furnizor}_{self._email.lower()}')
         self._abort_if_unique_id_configured()
-        return self.async_create_entry(title=f'{FURNIZORI[furnizor]} ({self._email})', data=data)
+        lic = await licenta_cont(self.hass, self.unique_id)
+        nou = lic.de == dt_util.now().date()   # un cont adăugat din nou nu mai primește oferta de la început
+        return self.async_create_entry(title=f'{FURNIZORI[furnizor]} ({self._email})', data=data, description='bun_venit' if nou else None, description_placeholders={
+            'zile': str(ZILE_PROBA), 'reducere': f'{lic.de + timedelta(days=ZILE_REDUCERE - 1):%d.%m.%Y}'})
 
     async def _gata_digi(self):
         if self.source != 'reauth':   # te loghezi cu emailul sau cu ID-ul: licența ține de codul de client, același în ambele cazuri
@@ -112,8 +116,12 @@ class Optiuni(OptionsFlowWithReload):
 
     async def async_step_init(self, user_input=None):
         lic = await licenta(self.hass, self.config_entry)
-        return self.async_show_menu(step_id='init', menu_options=['cafea', 'cheie'],
-                                    description_placeholders={'cod': lic.cod, 'pana': lic.pana.strftime('%d.%m.%Y')})
+        if lic.etapa == 'totdeauna':
+            return self.async_abort(reason='totdeauna')
+        return self.async_show_menu(step_id=lic.etapa, menu_options=['cafea', 'cheie'],
+                                    description_placeholders={'cod': lic.cod, 'pana': f'{lic.pana:%d.%m.%Y}'})
+
+    async_step_proba = async_step_cadou = async_step_platita = async_step_expirata = async_step_init   # același meniu, alt text
 
     async def _asteapta(self, lic):
         for _ in range(90):   # un sfert de oră
@@ -127,7 +135,7 @@ class Optiuni(OptionsFlowWithReload):
             self._plata = self.hass.async_create_task(self._asteapta(lic))
         if not self._plata.done():
             return self.async_show_progress(step_id='cafea', progress_action='plata', progress_task=self._plata,
-                                            description_placeholders={'link': f'{SERVER}/cafea?cod={lic.cod}'})
+                                            description_placeholders={'link': lic.link})
         return self.async_show_progress_done(next_step_id='gata')
 
     async def async_step_gata(self, user_input=None):
@@ -139,7 +147,7 @@ class Optiuni(OptionsFlowWithReload):
         errors = {}
         if user_input:
             lic = await licenta(self.hass, self.config_entry)
-            if Licenta(lic.cod, date.min, user_input['cheie']).activa:
+            if (pana := verifica(user_input['cheie'], lic.cod)) and pana >= dt_util.now().date():
                 return self.async_create_entry(data={'cheie': user_input['cheie'].strip()})
             errors['base'] = 'cheie'
         return self.async_show_form(step_id='cheie', data_schema=vol.Schema({vol.Required('cheie'): str}), errors=errors)

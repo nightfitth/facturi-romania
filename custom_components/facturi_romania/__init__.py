@@ -19,13 +19,14 @@ from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, Upda
 from homeassistant.loader import async_get_integration
 
 from . import hidro, tsiasi
-from .const import DOMAIN, SERVER, LoginRefuzat
+from .const import DOMAIN, LoginRefuzat
 from .digi import Digi
 from .licenta import cere_cheie, licenta
 
 _LOGGER = logging.getLogger(__name__)
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 PLATFORMS = [Platform.BINARY_SENSOR, Platform.BUTTON, Platform.CALENDAR, Platform.NUMBER, Platform.SENSOR]
+ANUNTURI = ('cadou', 'licenta')
 REINCEARCA = 15 * 60   # secunde: după o eroare a furnizorului sau, cu licența expirată, până întreb iar dacă s-a plătit
 CITESTE = timedelta(hours=6)
 CITIRE = {'hidro': hidro.facturi, 'tsiasi': tsiasi.facturi}
@@ -38,15 +39,21 @@ class Coordonator(DataUpdateCoordinator):
         self.index = {}   # {loc: indexul scris, încă netrimis}
         self.digi = Digi(entry.data['cookies']) if entry.data['furnizor'] == 'digi' else None
 
-    def anunta_expirarea(self):
-        ir.async_create_issue(self.hass, DOMAIN, f'licenta_{self.lic.cod}', is_fixable=False, severity=ir.IssueSeverity.WARNING,
-                              learn_more_url=f'{SERVER}/cafea?cod={self.lic.cod}', translation_key='licenta',
-                              translation_placeholders={'cod': self.lic.cod, 'cont': self.name})
+    def anunta(self):
+        """Luna cadou sau expirarea, în „Reparații”; în rest, niciun anunț."""
+        acum = {'cadou': 'cadou', 'expirata': 'licenta'}.get(self.lic.etapa)
+        for fel in ANUNTURI:
+            if fel != acum:
+                ir.async_delete_issue(self.hass, DOMAIN, f'{fel}_{self.lic.cod}')
+            else:
+                ir.async_create_issue(self.hass, DOMAIN, f'{fel}_{self.lic.cod}', is_fixable=False, severity=ir.IssueSeverity.WARNING,
+                                      learn_more_url=self.lic.link, translation_key=fel, translation_placeholders={'cont': self.name, 'pana': f'{self.lic.pana:%d.%m.%Y}'})
 
     async def _async_update_data(self) -> dict:
         if not self.lic.activa:
             self.hass.config_entries.async_schedule_reload(self.config_entry.entry_id)   # pornirea cere cheia sau anunță
             raise UpdateFailed('perioada de probă sau licența s-a încheiat')
+        self.anunta()   # luna cadou poate începe între două porniri
         d = self.config_entry.data
         self.update_interval = timedelta(seconds=REINCEARCA)   # rămâne așa dacă citirea eșuează
         try:
@@ -89,10 +96,9 @@ async def async_setup_entry(hass, entry) -> bool:
     if coord.digi:
         entry.async_on_unload(coord.digi.close)   # rulează și dacă pornirea eșuează
     if coord.lic.activa:
-        ir.async_delete_issue(hass, DOMAIN, f'licenta_{coord.lic.cod}')
         await coord.async_config_entry_first_refresh()
     else:   # intrarea rămâne încărcată, ca să se poată plăti din „Configurare”
-        coord.anunta_expirarea()
+        coord.anunta()
 
         @callback
         def reia(_):
@@ -107,4 +113,6 @@ async def async_unload_entry(hass, entry) -> bool:
 
 
 async def async_remove_entry(hass, entry) -> None:
-    ir.async_delete_issue(hass, DOMAIN, f'licenta_{(await licenta(hass, entry)).cod}')
+    cod = (await licenta(hass, entry)).cod
+    for fel in ANUNTURI:
+        ir.async_delete_issue(hass, DOMAIN, f'{fel}_{cod}')

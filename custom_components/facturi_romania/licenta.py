@@ -1,4 +1,4 @@
-"""Probă de 45 de zile pentru fiecare cont de furnizor, apoi cheie semnată (Ed25519) pentru acel cont, verificată local.
+"""Probă de 45 de zile pentru fiecare cont de furnizor, încă 30 cadou, apoi cheie semnată (Ed25519) pentru acel cont, verificată local.
 După plată cheia vine singură de la SERVER, care primește doar codul contului. Cheia altcuiva nu se potrivește, iar una nouă nu se poate face fără cheia privată.
 shortcut: cine editează codul sau șterge .storage/facturi_romania.probe ocolește proba; server de licențe doar dacă merită."""
 from __future__ import annotations
@@ -20,6 +20,8 @@ from .const import DOMAIN, SERVER
 
 CHEIE_PUBLICA = '2a4qT75VvUlMzCROGRoIzvpwkJ1_Jdyq2YGY47rAYSs'
 ZILE_PROBA = 45
+ZILE_CADOU = 30      # vin singure, după probă
+ZILE_REDUCERE = 15   # cât ține cel mai mic preț; prețurile sunt doar pe server
 
 
 def _b(s: str) -> bytes:
@@ -37,12 +39,27 @@ def verifica(cheie: str, cod: str) -> date | None:
 
 
 class Licenta:
-    def __init__(self, cod: str, proba: date, cheie: str):
-        self.cod, self.pana = cod, max(proba, verifica(cheie, cod) or proba)
+    def __init__(self, cod: str, de: date, cheie: str):
+        self.cod, self.de = cod, de
+        self.proba, self.gratis = de + timedelta(days=ZILE_PROBA), de + timedelta(days=ZILE_PROBA + ZILE_CADOU)
+        platit = verifica(cheie, cod)
+        self.platit = platit if platit and platit > self.gratis else None
+        self.pana = self.platit or self.gratis
+        self.link = f'{SERVER}/cafea?cod={cod}&de={de:%Y%m%d}'   # de la „de” se socotește prețul
 
     @property
     def activa(self) -> bool:
         return dt_util.now().date() <= self.pana
+
+    @property
+    def etapa(self) -> str:
+        if self.platit and self.platit.year >= 2099:
+            return 'totdeauna'
+        if not self.activa:
+            return 'expirata'
+        if self.platit:
+            return 'platita'
+        return 'proba' if dt_util.now().date() <= self.proba else 'cadou'
 
 
 @singleton(f'{DOMAIN}_probe')
@@ -52,12 +69,17 @@ async def _probe(hass):
 
 
 async def licenta(hass, entry) -> Licenta:
+    return await licenta_cont(hass, entry.unique_id, entry.options.get('cheie', ''))
+
+
+async def licenta_cont(hass, unique_id: str, cheie: str = '') -> Licenta:
+    """Proba pornește la prima întrebare și nu o ia de la capăt dacă adaugi contul din nou."""
     store, probe = await _probe(hass)
-    cod = hashlib.sha256(f'{DOMAIN}|{entry.unique_id}'.encode()).hexdigest()[:12].upper()
+    cod = hashlib.sha256(f'{DOMAIN}|{unique_id}'.encode()).hexdigest()[:12].upper()
     if cod not in probe:
         probe[cod] = dt_util.now().date().isoformat()
         await store.async_save(probe)
-    return Licenta(cod, date.fromisoformat(probe[cod]) + timedelta(days=ZILE_PROBA), entry.options.get('cheie', ''))
+    return Licenta(cod, date.fromisoformat(probe[cod]), cheie)
 
 
 async def cere_cheie(hass, lic: Licenta) -> str | None:
@@ -69,5 +91,5 @@ async def cere_cheie(hass, lic: Licenta) -> str | None:
             cheie = str((await r.json())['cheie'])
     except (aiohttp.ClientError, TimeoutError, ValueError, KeyError, TypeError):
         return None
-    noua = Licenta(lic.cod, lic.pana, cheie)
-    return cheie if noua.activa and noua.pana > lic.pana else None
+    pana = verifica(cheie, lic.cod)
+    return cheie if pana and pana > lic.pana and pana >= dt_util.now().date() else None

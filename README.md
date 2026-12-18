@@ -6,7 +6,8 @@ conturile tale de la furnizori. Se configurează din interfață, fără YAML.
 
 *English: a Home Assistant custom integration (HACS) for Romanian utility bills: Digi (internet, TV, mobile), Hidroelectrica
 (electricity) and Termo Service Iași (building maintenance). Amount due, due date, last 12 bills, meter reading submission for
-Hidroelectrica, dashboard card, calendar and notification blueprint. Free for 45 days per account, then 25 lei per year.*
+Hidroelectrica, dashboard card, calendar and notification blueprint. Free for 45 days per account plus a 30-day gift, then
+one payment, no subscription: lifetime from 25 lei, or 25 lei for one year.*
 
 ![Cardul Facturi România, cu date inventate](docs/card.png)
 
@@ -36,18 +37,29 @@ acceptate încă.
 
 ## Preț
 
-**Gratuit 45 de zile** pentru fiecare cont, cu toate funcțiile. Apoi o licență costă cât o cafea: **25 de lei pe an pentru un cont**.
-Nu se reînnoiește și nu se plătește singură. Fără licență, senzorii devin indisponibili și primești un anunț în Home
-Assistant. Nimic altceva nu este afectat.
+**Gratuit 45 de zile** pentru fiecare cont, cu toate funcțiile și fără card. Apoi mai primești **30 de zile cadou**, automat.
+
+Dacă îți place, plătești o singură dată, fără abonament. Cu cât te hotărăști mai repede, cu atât costă mai puțin:
+
+| Licența pentru un cont | Preț |
+|---|---|
+| Pentru totdeauna, în primele 15 zile | **25 lei** |
+| Pentru totdeauna, în zilele 16–30 | **35 lei** |
+| Pentru totdeauna, în zilele 31–45 | **45 lei** |
+| Pentru totdeauna, mai târziu | **50 lei** |
+| Un an, după primele 45 de zile | **25 lei** |
+
+Dacă iei un an și te răzgândești, plătești doar diferența până la 50 de lei și licența rămâne pentru totdeauna.
+
+Fără licență, după zilele gratuite, senzorii devin indisponibili și primești un anunț în Home Assistant. Nimic altceva nu este afectat.
 
 **Cum plătești, în 3 pași:**
 
 1. **Setări → Dispozitive și servicii → Facturi România → Configurare → Oferă-mi o cafea.**
-2. Alegi suma, de la 25 de lei în sus, și plătești cu cardul pe Stripe. Ce lași în plus e un mulțumesc și nu schimbă licența.
+2. Vezi prețul tău și plătești cu cardul pe Stripe. Dacă vrei, poți lăsa mai mult, din slider.
 3. Te întorci în Home Assistant. Licența se activează singură, de obicei în două minute. Nu ai nimic de copiat.
 
-E o singură plată, nu un abonament. Dacă plătești cât ai încă licență, anul nou se adaugă la cel vechi; în perioada de probă, anul
-începe din ziua plății.
+Anul plătit începe după zilele gratuite, deci nu pierzi nicio zi.
 
 Licența merge doar cu acel cont de furnizor și rămâne bună și după reinstalarea Home Assistant.
 
@@ -62,7 +74,7 @@ Licența merge doar cu acel cont de furnizor și rămâne bună și după reinst
 - **Descarcă diagnosticul** (din meniul integrării) conține sume și date, dar nu nume, conturi, parole sau chei.
 - Conturile, parolele și facturile tale nu ajung la autor: integrarea le folosește doar cu site-urile furnizorilor.
 - Când plătești sau când licența a expirat, integrarea trimite serverului de licențe doar codul contului (un cod scurt
-  calculat din numele contului). La plată, Stripe îmi arată și datele pe care le completezi acolo, cum ar fi emailul.
+  calculat din numele contului) și, pe pagina de plată, ziua în care ai început proba. La plată, Stripe îmi arată și datele pe care le completezi acolo, cum ar fi emailul.
 - La Digi se păstrează doar sesiunea, nu parola. La ceilalți, parola rămâne în Home Assistant, ca la orice integrare cu cont.
 
 Integrare neoficială, fără legătură cu furnizorii. Dacă un furnizor își schimbă site-ul, citirea se poate opri până la o
@@ -82,7 +94,9 @@ Funcția e în beta, vezi tabelul de sus.
 
 **Plătește facturile în locul meu?** Nu. Doar le citește.
 
-**Ce se întâmplă după cele 45 de zile dacă nu plătesc?** Senzorii acestei integrări devin indisponibili. Restul casei merge la fel.
+**Cât costă? E abonament?** Nu e abonament. O licență pentru totdeauna costă între 25 și 50 de lei pentru un cont, o singură dată.
+
+**Ce se întâmplă după zilele gratuite dacă nu plătesc?** Senzorii acestei integrări devin indisponibili. Restul casei merge la fel.
 
 ## Teste
 

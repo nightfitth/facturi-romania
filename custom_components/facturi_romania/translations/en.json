@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "Facturi România",
-        "description": "Choose the provider. Every account is free for {zile} days, with all features and no card. After that, a small yearly payment, only if you want to continue.",
+        "description": "Choose the provider. Every account is free for {zile} days, with all features and no card. Then, if you like it, one small payment, no subscription.",
         "menu_options": {
           "digi": "Digi",
           "hidro": "Hidroelectrica",
@@ -55,20 +55,47 @@
     "abort": {
       "already_configured": "The account is already added.",
       "reauth_successful": "Reconnected."
+    },
+    "create_entry": {
+      "bun_venit": "🎉 Done, the account is added! You have **{zile} free days**, with every feature and no card.\n\n🎁 Like it? Until **{reducere}**, the **lifetime** licence is half price: **Configure → Buy me a coffee**."
     }
   },
   "options": {
     "step": {
-      "init": {
+      "proba": {
         "title": "Licence",
-        "description": "You have every feature until **{pana}**.\n\nTo continue for a year, buy me a coffee: **one payment, no subscription**. You see and choose the amount before paying, and the licence activates by itself.\n\nAccount code: {cod}",
+        "description": "You have every feature, free, until **{pana}**.\n\n🎁 **The sooner you decide, the more you save:** in the first days, the **lifetime** licence is half price. Your price, and the date it lasts until, are on the payment page.\n\nOne payment, no subscription.\n\nAccount code: {cod}",
         "menu_options": {
-          "cafea": "Buy me a coffee (one-year licence)",
-          "cheie": "I already have a key"
+          "cafea": "☕ Buy me a coffee",
+          "cheie": "I was given a key"
+        }
+      },
+      "cadou": {
+        "title": "Licence",
+        "description": "🎁 **This is your gift month:** every feature, free, until **{pana}**.\n\nThen you choose: one year or lifetime. One payment, no subscription.\n\nAccount code: {cod}",
+        "menu_options": {
+          "cafea": "☕ Buy me a coffee",
+          "cheie": "I was given a key"
+        }
+      },
+      "platita": {
+        "title": "Licence",
+        "description": "Thank you for the coffee! You have every feature until **{pana}**.\n\n🎁 What you paid is not lost: pay only the difference and the licence is yours **for life**.\n\nAccount code: {cod}",
+        "menu_options": {
+          "cafea": "☕ Buy me a coffee",
+          "cheie": "I was given a key"
+        }
+      },
+      "expirata": {
+        "title": "Licence",
+        "description": "The free period or the licence ended on {pana}. Your data and settings are still here.\n\nChoose one year or lifetime: one payment, no subscription, and your bills come back by themselves.\n\nAccount code: {cod}",
+        "menu_options": {
+          "cafea": "☕ Buy me a coffee",
+          "cheie": "I was given a key"
         }
       },
       "cheie": {
-        "title": "I already have a key",
+        "title": "I was given a key",
         "data": {
           "cheie": "Licence key"
         }
@@ -78,7 +105,8 @@
       "plata": "### [☕ Open the payment page]({link})\n\n1. Choose the amount and pay by card, on Stripe.\n2. Come back here. Keep this window open.\n3. The licence activates by itself, usually within two minutes. Nothing to copy."
     },
     "abort": {
-      "fara_plata": "The payment has not shown up yet. If you have paid, nothing is lost: the licence activates by itself when the current period ends, or when you open this window again."
+      "fara_plata": "The payment has not shown up yet. If you have paid, nothing is lost: the licence activates by itself when the current period ends, or when you open this window again.",
+      "totdeauna": "☕ It is yours for life. Nothing left to pay. Thank you!"
     },
     "error": {
       "cheie": "The key is not for this account, or it has expired."
@@ -118,9 +146,13 @@
     }
   },
   "issues": {
+    "cadou": {
+      "title": "Facturi România: 🎁 you got 30 more free days",
+      "description": "The trial for {cont} has ended, but every feature stays on for 30 more days, as a gift, until **{pana}**. You have nothing to do.\n\nIf you like it, \"Learn more\" shows the two options: one year or lifetime. You can safely ignore this message."
+    },
     "licenta": {
-      "title": "Facturi România: the trial or licence has ended",
-      "description": "Bills for {cont} are no longer updated. Your data and settings are kept.\n\n1. Press \"Learn more\".\n2. Choose the amount and pay by card, on Stripe. One payment for a year, no subscription.\n3. That's it: the licence activates by itself within 15 minutes.\n\nIf you don't want a licence, you can delete the account from the integration."
+      "title": "Facturi România: the free period or the licence has ended",
+      "description": "Bills for {cont} are no longer updated. Your data and settings are kept.\n\n1. Press \"Learn more\".\n2. Choose one year or lifetime and pay by card, on Stripe. One payment, no subscription.\n3. That's it: the licence activates by itself within 15 minutes.\n\nIf you don't want a licence, you can delete the account from the integration."
     }
   },
   "exceptions": {
