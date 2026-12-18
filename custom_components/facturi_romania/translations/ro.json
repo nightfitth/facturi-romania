@@ -1,0 +1,106 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Facturi România",
+        "description": "Alege furnizorul. Fiecare cont e gratuit {zile} de zile, apoi are nevoie de o licență plătită.",
+        "menu_options": {
+          "digi": "Digi",
+          "hidro": "Hidroelectrica",
+          "tsiasi": "Termo Service Iași"
+        }
+      },
+      "digi": {
+        "title": "Digi",
+        "data": {
+          "email": "Email sau ID client",
+          "parola": "Parolă"
+        }
+      },
+      "hidro": {
+        "title": "Hidroelectrica",
+        "data": {
+          "email": "Utilizator iHidro",
+          "parola": "Parolă"
+        }
+      },
+      "tsiasi": {
+        "title": "Termo Service Iași",
+        "data": {
+          "email": "Email",
+          "parola": "Parolă"
+        }
+      },
+      "cod": {
+        "title": "Cod SMS",
+        "description": "Scrie codul primit prin SMS de la Digi (expiră în 2 minute).",
+        "data": {
+          "cod": "Cod SMS"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Reconectare",
+        "description": "Reconectează contul {cont}.",
+        "data": {
+          "parola": "Parolă"
+        }
+      }
+    },
+    "error": {
+      "invalid_auth": "Cont sau parolă greșită.",
+      "invalid_code": "Cod greșit sau expirat.",
+      "captcha": "Digi cere acum captcha la login; încearcă mai târziu.",
+      "cannot_connect": "Nu mă pot conecta la furnizor sau răspunsul lui s-a schimbat."
+    },
+    "abort": {
+      "already_configured": "Contul e deja adăugat.",
+      "reauth_successful": "Reconectat."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Licență",
+        "description": "Valabil până pe {pana}.\n\nCodul contului: **{cod}**",
+        "menu_options": {
+          "cafea": "Oferă-mi o cafea (licență pentru un an)",
+          "cheie": "Am deja o cheie"
+        }
+      },
+      "cheie": {
+        "title": "Am deja o cheie",
+        "data": {
+          "cheie": "Cheie de licență"
+        }
+      }
+    },
+    "progress": {
+      "plata": "### [☕ Deschide pagina de plată]({link})\n\nPlata se face pe Stripe. Lasă fereastra asta deschisă: licența se activează singură, de obicei în cel mult două minute după plată."
+    },
+    "abort": {
+      "fara_plata": "Nu am văzut încă plata. Dacă ai plătit, nu pierzi nimic: licența se activează singură când expiră perioada curentă sau dacă deschizi din nou fereastra asta."
+    },
+    "error": {
+      "cheie": "Cheia nu e pentru acest cont sau a expirat."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "de_plata": {
+        "name": "De plată"
+      },
+      "scadenta": {
+        "name": "Scadență"
+      },
+      "ultima": {
+        "name": "Ultima factură"
+      }
+    }
+  },
+  "issues": {
+    "licenta": {
+      "title": "Facturi România: perioada de probă sau licența s-a încheiat",
+      "description": "Facturile pentru {cont} nu se mai actualizează. Ca să continui încă un an, apasă „Află mai multe” și oferă-mi o cafea (plata se face pe Stripe). Licența se activează singură, în cel mult 15 minute. Dacă nu vrei licență, poți șterge contul din integrare."
+    }
+  }
+}

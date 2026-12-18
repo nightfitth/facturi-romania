@@ -1,0 +1,106 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Facturi România",
+        "description": "Choose the provider. Each account is free for {zile} days, then needs a paid licence.",
+        "menu_options": {
+          "digi": "Digi",
+          "hidro": "Hidroelectrica",
+          "tsiasi": "Termo Service Iași"
+        }
+      },
+      "digi": {
+        "title": "Digi",
+        "data": {
+          "email": "Email or client ID",
+          "parola": "Password"
+        }
+      },
+      "hidro": {
+        "title": "Hidroelectrica",
+        "data": {
+          "email": "iHidro username",
+          "parola": "Password"
+        }
+      },
+      "tsiasi": {
+        "title": "Termo Service Iași",
+        "data": {
+          "email": "Email",
+          "parola": "Password"
+        }
+      },
+      "cod": {
+        "title": "SMS code",
+        "description": "Enter the code Digi sent by SMS (it expires in 2 minutes).",
+        "data": {
+          "cod": "SMS code"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Reconnect",
+        "description": "Reconnect the account {cont}.",
+        "data": {
+          "parola": "Password"
+        }
+      }
+    },
+    "error": {
+      "invalid_auth": "Wrong account or password.",
+      "invalid_code": "Wrong or expired code.",
+      "captcha": "Digi is asking for a captcha; try again later.",
+      "cannot_connect": "Cannot connect to the provider, or its answer has changed."
+    },
+    "abort": {
+      "already_configured": "The account is already added.",
+      "reauth_successful": "Reconnected."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Licence",
+        "description": "Valid until {pana}.\n\nAccount code: **{cod}**",
+        "menu_options": {
+          "cafea": "Buy me a coffee (one-year licence)",
+          "cheie": "I already have a key"
+        }
+      },
+      "cheie": {
+        "title": "I already have a key",
+        "data": {
+          "cheie": "Licence key"
+        }
+      }
+    },
+    "progress": {
+      "plata": "### [☕ Open the payment page]({link})\n\nYou pay on Stripe. Keep this window open: the licence activates by itself, usually within two minutes of the payment."
+    },
+    "abort": {
+      "fara_plata": "The payment has not shown up yet. If you have paid, nothing is lost: the licence activates by itself when the current period ends, or when you open this window again."
+    },
+    "error": {
+      "cheie": "The key is not for this account, or it has expired."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "de_plata": {
+        "name": "Amount due"
+      },
+      "scadenta": {
+        "name": "Due date"
+      },
+      "ultima": {
+        "name": "Last bill"
+      }
+    }
+  },
+  "issues": {
+    "licenta": {
+      "title": "Facturi România: the trial or licence has ended",
+      "description": "Bills for {cont} are no longer updated. To continue for another year, press \"Learn more\" and buy me a coffee (you pay on Stripe). The licence activates by itself within 15 minutes. If you do not want a licence, you can remove the account from the integration."
+    }
+  }
+}

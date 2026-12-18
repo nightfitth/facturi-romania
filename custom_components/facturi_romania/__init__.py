@@ -1,0 +1,83 @@
+"""Facturi România: cât ai de plată și până când, citit din conturile tale de la furnizori."""
+from __future__ import annotations
+
+import logging
+from datetime import timedelta
+
+import aiohttp
+
+from homeassistant.const import Platform
+from homeassistant.core import callback
+from homeassistant.exceptions import ConfigEntryAuthFailed
+from homeassistant.helpers import issue_registry as ir
+from homeassistant.helpers.event import async_call_later
+from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
+
+from . import hidro, tsiasi
+from .const import DOMAIN, SERVER, LoginRefuzat
+from .digi import Digi
+from .licenta import cere_cheie, licenta
+
+_LOGGER = logging.getLogger(__name__)
+PLATFORMS = [Platform.SENSOR]
+REINCEARCA = 15 * 60   # cât de des întreb dacă s-a plătit, cât timp licența e expirată
+CITIRE = {'hidro': hidro.facturi, 'tsiasi': tsiasi.facturi}
+
+
+class Coordonator(DataUpdateCoordinator):
+    def __init__(self, hass, entry, lic):
+        super().__init__(hass, _LOGGER, config_entry=entry, name=entry.title, update_interval=timedelta(hours=6))
+        self.lic = lic
+        self.digi = Digi(entry.data['cookies']) if entry.data['furnizor'] == 'digi' else None
+
+    def anunta_expirarea(self):
+        ir.async_create_issue(self.hass, DOMAIN, f'licenta_{self.lic.cod}', is_fixable=False, severity=ir.IssueSeverity.WARNING,
+                              learn_more_url=f'{SERVER}/cafea?cod={self.lic.cod}', translation_key='licenta',
+                              translation_placeholders={'cod': self.lic.cod, 'cont': self.name})
+
+    async def _async_update_data(self) -> dict:
+        if not self.lic.activa:
+            self.hass.config_entries.async_schedule_reload(self.config_entry.entry_id)   # pornirea cere cheia sau anunță
+            raise UpdateFailed('perioada de probă sau licența s-a încheiat')
+        d = self.config_entry.data
+        try:
+            if not self.digi:
+                return await self.hass.async_add_executor_job(CITIRE[d['furnizor']], d['email'], d['parola'])
+            out = await self.digi.facturi()
+        except LoginRefuzat as err:
+            raise ConfigEntryAuthFailed(f'{self.name}: reconectează contul') from err
+        except (OSError, aiohttp.ClientError, ValueError, KeyError, TypeError) as err:   # rețea sau răspuns schimbat
+            raise UpdateFailed(f'{self.name}: {err!r}') from err
+        if self.digi.cookies() != d['cookies']:
+            self.hass.config_entries.async_update_entry(self.config_entry, data={**d, 'cookies': self.digi.cookies()})
+        return out
+
+
+async def async_setup_entry(hass, entry) -> bool:
+    lic = await licenta(hass, entry)
+    if not lic.activa and (cheie := await cere_cheie(hass, lic)):
+        hass.config_entries.async_update_entry(entry, options={'cheie': cheie})
+        lic = await licenta(hass, entry)
+    coord = entry.runtime_data = Coordonator(hass, entry, lic)
+    if coord.digi:
+        entry.async_on_unload(coord.digi.close)   # rulează și dacă pornirea eșuează
+    if coord.lic.activa:
+        ir.async_delete_issue(hass, DOMAIN, f'licenta_{coord.lic.cod}')
+        await coord.async_config_entry_first_refresh()
+    else:   # intrarea rămâne încărcată, ca să se poată plăti din „Configurare”
+        coord.anunta_expirarea()
+
+        @callback
+        def reia(_):
+            hass.config_entries.async_schedule_reload(entry.entry_id)
+        entry.async_on_unload(async_call_later(hass, REINCEARCA, reia))
+    await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+    return True
+
+
+async def async_unload_entry(hass, entry) -> bool:
+    return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
+
+
+async def async_remove_entry(hass, entry) -> None:
+    ir.async_delete_issue(hass, DOMAIN, f'licenta_{(await licenta(hass, entry)).cod}')
