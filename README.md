@@ -57,7 +57,7 @@ Fără licență, după zilele gratuite, senzorii devin indisponibili și prime�
 **Cum plătești, în 3 pași:**
 
 1. **Setări → Dispozitive și servicii → Facturi România → Configurare → Cumpără licența.**
-2. Vezi prețul tău și plătești cu cardul pe Polar, vânzătorul oficial. TVA-ul e inclus. Dacă vrei, poți plăti mai mult, din slider.
+2. Vezi prețul tău și plătești cu cardul pe Polar, vânzătorul oficial. TVA-ul e inclus.
 3. Te întorci în Home Assistant. Licența se activează singură, de obicei în două minute. Nu ai nimic de copiat.
 
 Anul plătit începe după zilele gratuite, deci nu pierzi nicio zi.

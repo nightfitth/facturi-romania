@@ -200,7 +200,7 @@ async def in_ha():
         assert r['errors'] == {'base': 'invalid_auth'}, r
         r = await flux.async_configure(r['flow_id'], {'email': 'eu@x.ro', 'parola': 'buna'})
         assert r['type'] == 'create_entry' and r['description'] in ro['config']['create_entry'], r
-        assert r['description_placeholders'] == {'zile': '45', 'reducere': f'{date.today() + timedelta(14):%d.%m.%Y}'}, r
+        assert r['description_placeholders'] == {'zile': '45', 'reducere': f'{dt_util.now().date() + timedelta(14):%d.%m.%Y}'}, r
         await hass.async_block_till_done()
         e = hass.config_entries.async_entries(DOMAIN)[0]
         ids = sorted(s.entity_id for s in hass.states.async_all('sensor'))
@@ -325,7 +325,7 @@ async def in_ha():
         assert val(bani) == '12.5' and e.runtime_data.update_interval == timedelta(hours=6)
 
         # ultima zi merge; până atunci serverul nu e întrebat nimic
-        lic, azi = e.runtime_data.lic, date.today()
+        lic, azi = e.runtime_data.lic, dt_util.now().date()
         assert lic.pana == azi + timedelta(75) and lic.etapa == 'proba'
         problema = lambda fel='licenta': ir.async_get(hass).async_get_issue(DOMAIN, f'{fel}_{lic.cod}')
         _, probe = await lic_mod._probe(hass)

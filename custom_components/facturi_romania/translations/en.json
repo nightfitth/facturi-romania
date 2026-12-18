@@ -110,7 +110,7 @@
       }
     },
     "progress": {
-      "plata": "### [Open the payment page]({link})\n\n1. Choose the amount and pay by card, on Polar.\n2. Come back here. Keep this window open.\n3. The licence activates by itself, usually within two minutes. Nothing to copy."
+      "plata": "### [Open the payment page]({link})\n\n1. Check your price and pay by card, on Polar.\n2. Come back here. Keep this window open.\n3. The licence activates by itself, usually within two minutes. Nothing to copy."
     },
     "abort": {
       "fara_plata": "The payment has not shown up yet. If you have paid, nothing is lost: the licence activates by itself when the current period ends, or when you open this window again.",

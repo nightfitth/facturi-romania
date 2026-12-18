@@ -110,7 +110,7 @@
       }
     },
     "progress": {
-      "plata": "### [Deschide pagina de plată]({link})\n\n1. Alegi suma și plătești cu cardul, pe Polar.\n2. Te întorci aici. Lasă fereastra deschisă.\n3. Licența se activează singură, de obicei în două minute. Nu ai nimic de copiat."
+      "plata": "### [Deschide pagina de plată]({link})\n\n1. Vezi prețul și plătești cu cardul, pe Polar.\n2. Te întorci aici. Lasă fereastra deschisă.\n3. Licența se activează singură, de obicei în două minute. Nu ai nimic de copiat."
     },
     "abort": {
       "fara_plata": "Nu am văzut încă plata. Dacă ai plătit, nu pierzi nimic: licența se activează singură când expiră perioada curentă sau dacă deschizi din nou fereastra asta.",
