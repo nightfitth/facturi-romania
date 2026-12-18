@@ -91,6 +91,9 @@ class Flux(ConfigFlow, domain=DOMAIN):
     async def async_step_tsiasi(self, user_input=None):
         return await self._cont('tsiasi', user_input)
 
+    async def async_step_salubris(self, user_input=None):
+        return await self._cont('salubris', user_input)
+
     async def async_step_cod(self, user_input=None):
         errors = {}
         if user_input:

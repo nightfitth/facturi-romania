@@ -3,7 +3,7 @@ from datetime import date
 
 DOMAIN = 'facturi_romania'
 SERVER = 'https://facturi-romania.facturi-ro.workers.dev'   # plata licenței și cheia; primește doar codul contului și ziua în care a început proba
-FURNIZORI = {'digi': 'Digi', 'hidro': 'Hidroelectrica', 'tsiasi': 'Termo Service Iași'}
+FURNIZORI = {'digi': 'Digi', 'hidro': 'Hidroelectrica', 'tsiasi': 'Termo Service Iași', 'salubris': 'Salubris Iași'}
 
 
 class LoginRefuzat(Exception):

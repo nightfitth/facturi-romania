@@ -17,7 +17,7 @@ from homeassistant.auth import auth_manager_from_config
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.setup import async_setup_component
 from homeassistant.util import dt as dt_util
-from custom_components.facturi_romania import digi, hidro, tsiasi
+from custom_components.facturi_romania import digi, hidro, salubris, tsiasi
 from custom_components.facturi_romania.const import DOMAIN, IndexRefuzat, LoginRefuzat
 
 b64 = lambda b: base64.urlsafe_b64encode(b).decode().rstrip('=')
@@ -42,9 +42,26 @@ def parsere():
     t = tsiasi.citeste('Î', {'due': '308.13'}, [{'month': '2026-10-01', 'month_total': '308.13'}], r'Data scadentă&lt;\/dt&gt;&lt;dd&gt;24.12.2026')
     assert (t['de_plata'], t['scadenta'], t['luni']) == (308.13, date(2026, 12, 24), [['2026-10', 308.13]]), t
 
+    f = lambda l, total, platit, st, sc='13.12.2026': {'data': f'2026-{l}-28T00:00:00.000Z', 'luna': f'01.{l}.2026 - 30.{l}.2026', 'scadenta': sc, 'total': total, 'total_platit': platit, 'stare_plata': st}
+    vechi = [f('11', 54.62, 0, 'Neplatita'), f('10', 54.62, 20, 'Neplatita', '12.11.2026'), f('09', 55, 55, 'Platita')]   # vin de la cea mai nouă
+    s = salubris.citeste('S', vechi)
+    assert (s['de_plata'], s['scadenta'], s['ultima'], s['luni'][0]) == (89.24, date(2026, 11, 12), 54.62, ['2026-09', 55.0]), s
+    assert (lambda s: (s['de_plata'], s['scadenta']))(salubris.citeste('S', vechi[2:])) == (0, None)
+    assert salubris.citeste('S', [])['ultima'] is None
+    ras = {'/user/signin': {'status': 200, 'token': 't', 'profile': {'contracts': [{'id_contract': 1}, {'id_contract': 2}]}}, '/invoice/account': {'docs': vechi}}
+    with patch.object(salubris, '_post', lambda cale, corp, tok=None: ras[cale]):
+        assert [(k, v['nume']) for k, v in salubris.facturi('u', 'p').items()] == [('1', 'Salubris'), ('2', 'Salubris 2')]
+        for raspuns, err in (({'status': 400, 'message': 'Utilizator sau parola gresita'}, LoginRefuzat), ({'message': 'mentenanta'}, ValueError), ({'token': 't', 'profile': {'contracts': []}}, ValueError)):
+            ras['/user/signin'] = raspuns
+            try:
+                salubris.facturi('u', 'p')
+            except err:
+                continue
+            raise AssertionError(raspuns)
+
     # răspuns neașteptat = eroare, niciodată „0 lei de plată”
     for f in (lambda: digi.citeste('<html>mentenanță</html>'), lambda: hidro.citeste('H', None, ist), lambda: hidro.citeste('H', {}, None),
-              lambda: tsiasi.citeste('Î', {}, [], '')):
+              lambda: tsiasi.citeste('Î', {}, [], ''), lambda: salubris.citeste('S', [{'data': 'x'}])):
         try:
             f()
         except (ValueError, KeyError):
@@ -172,7 +189,7 @@ async def in_ha():
             await asyncio.sleep(0.05)
         raise AssertionError('a expirat așteptarea')
 
-    with patch.object(lic_mod, 'SERVER', adresa), patch.object(cf, 'PAUZA', 0.05), patch.dict(mod.CITIRE, {'hidro': fals, 'tsiasi': fals}), patch.object(lic_mod, 'CHEIE_PUBLICA', b64(priv.public_key().public_bytes_raw())):
+    with patch.object(lic_mod, 'SERVER', adresa), patch.object(cf, 'PAUZA', 0.05), patch.dict(mod.CITIRE, {'hidro': fals, 'tsiasi': fals, 'salubris': fals}), patch.object(lic_mod, 'CHEIE_PUBLICA', b64(priv.public_key().public_bytes_raw())):
         async def porneste(furnizor):
             r = await flux.async_init(DOMAIN, context={'source': 'user'})
             assert r['type'] == 'menu', r
@@ -217,6 +234,11 @@ async def in_ha():
                 await hass.async_block_till_done()
                 assert val(numar) == ramane and len(cereri) == n, (val(numar), cereri)
         assert cereri[-1] == ('eu@x.ro', 'buna', 'L1', 1251), cereri
+        r = await porneste('salubris')
+        r = await flux.async_configure(r['flow_id'], {'email': 'u', 'parola': 'buna'})
+        assert r['type'] == 'create_entry' and r['title'] == 'Salubris Iași (u)', r
+        await hass.async_block_till_done()
+        await hass.config_entries.async_remove(r['result'].entry_id)
         r = await porneste('hidro')   # același cont a doua oară
         r = await flux.async_configure(r['flow_id'], {'email': 'EU@x.ro', 'parola': 'buna'})
         assert r['reason'] == 'already_configured', r

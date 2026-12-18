@@ -1,11 +1,11 @@
 # Facturi România pentru Home Assistant
 
-**Integrare Home Assistant (HACS) pentru facturile la utilități din România: Digi, Hidroelectrica (iHidro) și Termo Service Iași.**
+**Integrare Home Assistant (HACS) pentru facturile la utilități din România: Digi, Hidroelectrica (iHidro), Termo Service Iași și Salubris Iași.**
 Vezi cât ai de plată și până când, primești notificări de scadență și trimiți indexul la Hidroelectrica (autocitire), citit din
 conturile tale de la furnizori. Se configurează din interfață, fără YAML.
 
 *English: a Home Assistant custom integration (HACS) for Romanian utility bills: Digi (internet, TV, mobile), Hidroelectrica
-(electricity) and Termo Service Iași (building maintenance). Amount due, due date, last 12 bills, meter reading submission for
+(electricity), Termo Service Iași (building maintenance) and Salubris Iași (waste collection). Amount due, due date, last 12 bills, meter reading submission for
 Hidroelectrica, dashboard card, calendar and notification blueprint. Free for 45 days per account plus a 30-day gift, then
 one payment, no subscription: lifetime from 25 lei, or 25 lei for one year.*
 
@@ -15,6 +15,7 @@ one payment, no subscription: lifetime from 25 lei, or 25 lei for one year.*
 |---|---|---|
 | Digi | digi.ro, cu cod SMS | funcționează |
 | Termo Service Iași (întreținere) | tsiasi.ro | funcționează |
+| Salubris Iași (gunoi) | client.salubris.ro | funcționează |
 | Hidroelectrica | iHidro | **beta**: neconfirmat încă pe o factură reală și pe un index trimis |
 
 Pentru fiecare loc de consum ai trei senzori: **De plată** (cu ultimele 12 facturi în atributul `luni`), **Scadență** și

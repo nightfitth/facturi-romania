@@ -1,10 +1,10 @@
 // Cardul „Facturi România”: totalul, scadențele, ultimele 12 facturi și trimiterea indexului. Găsește singur entitățile integrării.
 const TEXTE = {
   ro: { titlu: 'Facturi', total: 'Total de plată', gata: 'Totul e plătit', azi: 'scadent azi', maine: 'scadent mâine', zile: (n) => `scadent în ${n} ${n % 100 < 20 && n % 100 > 0 ? 'zile' : 'de zile'}`,
-    trecut: 'scadență depășită', platit: 'plătit', fara: 'de plată', lipsa: 'indisponibil', gol: 'Adaugă un cont în Setări → Dispozitive și servicii → Facturi România.',
+    trecut: 'scadență depășită', platit: 'plătit', nimic: 'nicio factură încă', fara: 'de plată', lipsa: 'indisponibil', gol: 'Adaugă un cont în Setări → Dispozitive și servicii → Facturi România.',
     index: 'Index de pe contor', trimite: 'Trimite', sigur: (n) => `Confirmă ${n}`, trimis: 'Index trimis și confirmat.', greseala: 'Scrie indexul, doar cifre.', deschis: (z) => `Poți trimite indexul până pe ${z}`, luni: 'Ultimele facturi' },
   en: { titlu: 'Bills', total: 'Total due', gata: 'All paid', azi: 'due today', maine: 'due tomorrow', zile: (n) => `due in ${n} days`,
-    trecut: 'overdue', platit: 'paid', fara: 'due', lipsa: 'unavailable', gol: 'Add an account in Settings → Devices & services → Facturi România.',
+    trecut: 'overdue', platit: 'paid', nimic: 'no bills yet', fara: 'due', lipsa: 'unavailable', gol: 'Add an account in Settings → Devices & services → Facturi România.',
     index: 'Meter index', trimite: 'Send', sigur: (n) => `Confirm ${n}`, trimis: 'Index sent and confirmed.', greseala: 'Type the index, digits only.', deschis: (z) => `You can send the index until ${z}`, luni: 'Latest bills' },
 };
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -40,7 +40,7 @@ class FacturiRomaniaCard extends HTMLElement {
     const total = L.reduce((s, l) => s + (l.suma || 0), 0), stiut = L.some((l) => l.suma !== null);
     const rand = (l) => {
       const n = l.scad && Math.round((zi(l.scad) - new Date().setHours(0, 0, 0, 0)) / 864e5);
-      const stare = l.suma === null ? ['', t.lipsa] : l.suma <= 0 ? ['bine', t.platit] : !l.scad ? ['', t.fara] : n < 0 ? ['rau', t.trecut] : [n <= 3 ? 'atent' : '', n === 0 ? t.azi : n === 1 ? t.maine : t.zile(n)];
+      const stare = l.suma === null ? ['', t.lipsa] : l.suma <= 0 ? (l.luni.length ? ['bine', t.platit] : ['', t.nimic]) : !l.scad ? ['', t.fara] : n < 0 ? ['rau', t.trecut] : [n <= 3 ? 'atent' : '', n === 0 ? t.azi : n === 1 ? t.maine : t.zile(n)];
       const max = Math.max(...l.luni.map((x) => x[1]), 1);
       const bare = l.luni.map(([luna, s]) => `<i style="height:${Math.max(8, (s / max) * 100)}%" title="${esc(luna)}: ${esc(lei(s))}"></i>`).join('');
       const m = this._mesaj[l.id];

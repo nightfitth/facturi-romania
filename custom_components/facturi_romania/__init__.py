@@ -18,7 +18,7 @@ from homeassistant.helpers.event import async_call_later
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 from homeassistant.loader import async_get_integration
 
-from . import hidro, tsiasi
+from . import hidro, salubris, tsiasi
 from .const import DOMAIN, LoginRefuzat
 from .digi import Digi
 from .licenta import cere_cheie, licenta
@@ -29,7 +29,7 @@ PLATFORMS = [Platform.BINARY_SENSOR, Platform.BUTTON, Platform.CALENDAR, Platfor
 ANUNTURI = ('cadou', 'licenta')
 REINCEARCA = 15 * 60   # secunde: după o eroare a furnizorului sau, cu licența expirată, până întreb iar dacă s-a plătit
 CITESTE = timedelta(hours=6)
-CITIRE = {'hidro': hidro.facturi, 'tsiasi': tsiasi.facturi}
+CITIRE = {'hidro': hidro.facturi, 'tsiasi': tsiasi.facturi, 'salubris': salubris.facturi}
 
 
 class Coordonator(DataUpdateCoordinator):
