@@ -95,12 +95,50 @@
       "ultima": {
         "name": "Ultima factură"
       }
+    },
+    "binary_sensor": {
+      "autocitire": {
+        "name": "Autocitire deschisă"
+      }
+    },
+    "number": {
+      "index": {
+        "name": "Index de trimis"
+      }
+    },
+    "button": {
+      "trimite_index": {
+        "name": "Trimite indexul"
+      }
     }
   },
   "issues": {
     "licenta": {
       "title": "Facturi România: perioada de probă sau licența s-a încheiat",
       "description": "Facturile pentru {cont} nu se mai actualizează. Ca să continui încă un an, apasă „Află mai multe” și oferă-mi o cafea (plata se face pe Stripe). Licența se activează singură, în cel mult 15 minute. Dacă nu vrei licență, poți șterge contul din integrare."
+    }
+  },
+  "exceptions": {
+    "index_lipsa": {
+      "message": "Scrie întâi indexul în „Index de trimis”. Nu am trimis nimic."
+    },
+    "fereastra_inchisa": {
+      "message": "Hidroelectrica nu primește indexul acum, ci între {de_la} și {pana_la}. Nu am trimis nimic."
+    },
+    "fara_citire": {
+      "message": "Hidroelectrica nu are încă o citire anterioară pentru acest contor (contract nou?). Nu am trimis nimic; încearcă din aplicația iHidro."
+    },
+    "mai_multe_registre": {
+      "message": "Contorul are mai multe indexuri (prosumator sau zi/noapte). Nu am trimis nimic; folosește aplicația iHidro."
+    },
+    "index_gresit": {
+      "message": "Indexul {index} nu pare corect: ultimul este {vechi}, iar cel nou poate fi cu cel mult {salt} kWh mai mare. Nu am trimis nimic."
+    },
+    "netrimis": {
+      "message": "Nu am putut vorbi cu Hidroelectrica ({eroare}). Nu am trimis nimic."
+    },
+    "neconfirmat": {
+      "message": "Hidroelectrica nu a confirmat indexul ({mesaj}). Verifică în aplicația iHidro înainte să încerci din nou."
     }
   }
 }

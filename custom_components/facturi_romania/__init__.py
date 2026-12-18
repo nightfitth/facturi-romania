@@ -19,7 +19,7 @@ from .digi import Digi
 from .licenta import cere_cheie, licenta
 
 _LOGGER = logging.getLogger(__name__)
-PLATFORMS = [Platform.SENSOR]
+PLATFORMS = [Platform.BINARY_SENSOR, Platform.BUTTON, Platform.NUMBER, Platform.SENSOR]
 REINCEARCA = 15 * 60   # secunde: după o eroare a furnizorului sau, cu licența expirată, până întreb iar dacă s-a plătit
 CITESTE = timedelta(hours=6)
 CITIRE = {'hidro': hidro.facturi, 'tsiasi': tsiasi.facturi}
@@ -29,6 +29,7 @@ class Coordonator(DataUpdateCoordinator):
     def __init__(self, hass, entry, lic):
         super().__init__(hass, _LOGGER, config_entry=entry, name=entry.title, update_interval=CITESTE)
         self.lic = lic
+        self.index = {}   # {loc: indexul scris, încă netrimis}
         self.digi = Digi(entry.data['cookies']) if entry.data['furnizor'] == 'digi' else None
 
     def anunta_expirarea(self):

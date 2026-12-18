@@ -6,10 +6,15 @@ Vezi în Home Assistant cât ai de plată și până când, citit din conturile 
 |---|---|---|
 | Digi | digi.ro, cu cod SMS | funcționează |
 | Termo Service Iași (întreținere) | tsiasi.ro | funcționează |
-| Hidroelectrica | iHidro | **beta**: neconfirmat încă pe o factură reală |
+| Hidroelectrica | iHidro | **beta**: neconfirmat încă pe o factură reală și pe un index trimis |
 
 Pentru fiecare loc de consum ai trei senzori: **De plată** (cu ultimele 12 facturi în atributul `luni`), **Scadență** și
-**Ultima factură**. Datele se citesc o dată la 6 ore. Integrarea doar citește: nu plătește și nu trimite indexuri.
+**Ultima factură**. Datele se citesc o dată la 6 ore. Integrarea nu plătește nimic.
+
+**Autocitire la Hidroelectrica:** senzorul **Autocitire deschisă** e pornit cât timp poți trimite indexul (atributele `de_la` și
+`pana_la` arată perioada). Scrii indexul în **Index de trimis** și apeși **Trimite indexul**. Nu pleacă nimic singur. Un index mai
+mic decât ultimul sau cu peste 5000 kWh mai mare este refuzat, iar contoarele cu mai multe indexuri (prosumatori, zi/noapte) nu sunt
+acceptate încă.
 
 ## Preț
 

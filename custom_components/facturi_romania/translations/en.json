@@ -95,12 +95,50 @@
       "ultima": {
         "name": "Last bill"
       }
+    },
+    "binary_sensor": {
+      "autocitire": {
+        "name": "Self-reading open"
+      }
+    },
+    "number": {
+      "index": {
+        "name": "Index to send"
+      }
+    },
+    "button": {
+      "trimite_index": {
+        "name": "Send index"
+      }
     }
   },
   "issues": {
     "licenta": {
       "title": "Facturi România: the trial or licence has ended",
       "description": "Bills for {cont} are no longer updated. To continue for another year, press \"Learn more\" and buy me a coffee (you pay on Stripe). The licence activates by itself within 15 minutes. If you do not want a licence, you can remove the account from the integration."
+    }
+  },
+  "exceptions": {
+    "index_lipsa": {
+      "message": "Type the index in \"Index to send\" first. Nothing was sent."
+    },
+    "fereastra_inchisa": {
+      "message": "Hidroelectrica does not accept the index now, only between {de_la} and {pana_la}. Nothing was sent."
+    },
+    "fara_citire": {
+      "message": "Hidroelectrica has no previous reading for this meter yet (new contract?). Nothing was sent; try the iHidro app."
+    },
+    "mai_multe_registre": {
+      "message": "This meter has several indexes (prosumer or day/night). Nothing was sent; use the iHidro app."
+    },
+    "index_gresit": {
+      "message": "Index {index} does not look right: the last one is {vechi}, and the new one can be at most {salt} kWh higher. Nothing was sent."
+    },
+    "netrimis": {
+      "message": "Could not talk to Hidroelectrica ({eroare}). Nothing was sent."
+    },
+    "neconfirmat": {
+      "message": "Hidroelectrica did not confirm the index ({mesaj}). Check the iHidro app before trying again."
     }
   }
 }

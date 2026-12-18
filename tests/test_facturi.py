@@ -1,5 +1,5 @@
 """python tests/test_facturi.py, într-un mediu cu homeassistant instalat. Fără rețea: furnizorii sunt simulați."""
-import asyncio, base64, json, pathlib, shutil, sys, tempfile
+import asyncio, base64, json, pathlib, re, shutil, sys, tempfile
 from datetime import date, timedelta
 from unittest.mock import AsyncMock, patch
 
@@ -11,9 +11,10 @@ from aiohttp import web
 from homeassistant import bootstrap, config_entries, loader
 from homeassistant.components.network.network import async_get_network
 from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import issue_registry as ir
 from custom_components.facturi_romania import digi, hidro, tsiasi
-from custom_components.facturi_romania.const import DOMAIN, LoginRefuzat
+from custom_components.facturi_romania.const import DOMAIN, IndexRefuzat, LoginRefuzat
 
 b64 = lambda b: base64.urlsafe_b64encode(b).decode().rstrip('=')
 
@@ -47,6 +48,75 @@ def parsere():
         raise AssertionError('un răspuns stricat a trecut drept factură')
 
 
+def autocitire():
+    azi = date.today()
+    inchisa = {'OpeningDate': '22', 'ClosingDate': '26', 'NextMonthOpeningDate': '22/12/2026', 'NextMonthClosingDate': '26/12/2026', 'Is_Window_Open': '0'}
+    deschisa = {**inchisa, 'OpeningDate': '1', 'ClosingDate': '28', 'Is_Window_Open': '1'}
+    citire = {'PrevMRResult': '1.200,00', 'SerialNumber': 'S'}
+    stare = {'GetWindowDates': deschisa, 'GetPods': [{'installation': 'I', 'pod': 'P'}], 'GetPreviousMeterRead': [citire], 'GetMeterValue': None, 'Submit': {'message': 'Values submitted'}}
+    trimise = []
+
+    def post(path, body, auth=None, src='1'):
+        nume = path.rsplit('/', 1)[1]
+        if nume == 'GetId':
+            return {'result': {'Data': {'key': 'k', 'tokenId': 't'}}}
+        if nume == 'ValidateUserLogin':
+            return {'result': {'Data': {'Table': [{'UserID': 7, 'SessionToken': 's', 'UtilityAccountNumber': u, 'AccountNumber': 9} for u in ('U1', 'U2')] if body['password'] == 'buna' else []}}}
+        if nume == 'SubmitSelfMeterRead':
+            trimise.append(body)
+            if isinstance(stare['Submit'], Exception):
+                raise stare['Submit']
+            return {'result': stare['Submit']}
+        if nume.startswith('GetBill'):
+            return {'result': {'billamount': '0,00', 'rembalance': '0,00', 'objBillingHistoryEntity': None}}
+        assert body['UtilityAccountNumber'] == 'U2' if nume != 'GetMeterValue' and trimis else True
+        if isinstance(stare[nume], Exception):
+            raise stare[nume]
+        return {'result': {'Data': stare[nume]}}
+
+    def refuz(cheie, index=1250, parola='buna', **schimbat):
+        vechi, n = dict(stare), len(trimise)
+        stare.update(schimbat)
+        try:
+            hidro.trimite('u', parola, 'U2', index)
+        except IndexRefuzat as err:
+            assert err.args[0] == cheie, (cheie, err.args)
+            assert len(trimise) == n + (cheie == 'neconfirmat'), cheie
+        else:
+            raise AssertionError(cheie)
+        finally:
+            stare.update(vechi)
+
+    with patch.object(hidro, '_post', post):
+        trimis = False
+        f = hidro.facturi('u', 'buna')
+        assert list(f) == ['U1', 'U2'] and f['U2']['autocitire'] == {'deschisa': True, 'de_la': azi.replace(day=1), 'pana_la': azi.replace(day=28)}, f
+        stare['GetWindowDates'] = inchisa
+        assert hidro.facturi('u', 'buna')['U1']['autocitire'] == {'deschisa': False, 'de_la': date(2026, 12, 22), 'pana_la': date(2026, 12, 26)}
+        stare['GetWindowDates'] = OSError('cazut')
+        assert hidro.facturi('u', 'buna')['U1'] == {**f['U1'], 'autocitire': None}   # facturile nu cad odată cu autocitirea
+        stare['GetWindowDates'], trimis = deschisa, True
+        hidro.trimite('u', 'buna', 'U2', 1250)
+        (t,) = trimise
+        assert t['InstallationNumber'] == 'I' and t['podValue'] == 'P' and t['UserId'] == 7, t
+        assert t['UsageSelfMeterReadEntity'] == [{**citire, 'newmeterread': '1250', 'NewMeterReadDate': f'{azi:%d-%m-%Y}'}], t
+        hidro.trimite('u', 'buna', 'U2', 1200)   # casă goală: același index e bun
+        refuz('fereastra_inchisa', GetWindowDates=inchisa)
+        refuz('fereastra_inchisa', GetWindowDates={**inchisa, 'NextMonthOpeningDate': None})
+        refuz('fara_citire', GetPreviousMeterRead=[])
+        refuz('fara_citire', GetPreviousMeterRead=None)
+        refuz('mai_multe_registre', GetPreviousMeterRead=[citire, citire])
+        refuz('index_gresit', index=1199)
+        refuz('index_gresit', index=12500)
+        refuz('netrimis', parola='rea')
+        refuz('netrimis', GetPods=[])
+        refuz('netrimis', GetPreviousMeterRead=[{'altceva': 1}])
+        refuz('netrimis', GetMeterValue=OSError('cazut'))
+        refuz('neconfirmat', Submit={'message': 'Error'})
+        refuz('neconfirmat', Submit=None)
+        refuz('neconfirmat', Submit=OSError('timeout'))
+
+
 async def in_ha():
     priv = Ed25519PrivateKey.generate()
     cheie = lambda cod, zi: f'{zi:%Y%m%d}.{b64(priv.sign(f"{cod}|{zi:%Y%m%d}".encode()))}'
@@ -58,7 +128,8 @@ async def in_ha():
     await bootstrap.async_load_base_functionality(hass)
     await async_get_network(hass)   # clientul HTTP al HA are nevoie de el
     F = {'L1': {'nume': 'Loc', 'de_plata': 12.5, 'scadenta': date(2027, 1, 5), 'ultima': 12.5, 'luni': [['2026-12', 12.5]]}}
-    flux, citire = hass.config_entries.flow, {'raspuns': F}
+    FH = {'L1': {**F['L1'], 'autocitire': {'deschisa': True, 'de_la': date(2026, 12, 22), 'pana_la': date(2026, 12, 26)}}}
+    flux, citire = hass.config_entries.flow, {'raspuns': FH}
 
     def fals(email, parola):
         if parola != 'buna':
@@ -109,6 +180,33 @@ async def in_ha():
         assert len(ids) == 3, ids
         bani = next(i for i in ids if hass.states.get(i).attributes.get('luni'))
         assert val(bani) == '12.5', hass.states.get(bani)
+
+        # autocitire: nimic nu pleacă fără index și fără apăsare; refuzat = rămâne scris, trimis sau neconfirmat = se golește
+        unic = lambda pl: next(s.entity_id for s in hass.states.async_all(pl))
+        assert val(unic('binary_sensor')) == 'on' and hass.states.get(unic('binary_sensor')).attributes['pana_la'] == date(2026, 12, 26)
+        numar, cereri = unic('number'), []
+        apasa = lambda: hass.services.async_call('button', 'press', {'entity_id': unic('button')}, blocking=True)
+        scrie = lambda n: hass.services.async_call('number', 'set_value', {'entity_id': numar, 'value': n}, blocking=True)
+        raspuns = {'err': None}
+
+        def trimite(*a):
+            cereri.append(a)
+            if raspuns['err']:
+                raise raspuns['err']
+        with patch.object(sys.modules[mod.__name__ + '.hidro'], 'trimite', trimite):
+            for err, index, ramane, n in ((None, None, 'unknown', 0), (IndexRefuzat('fara_citire'), 1250, '1250', 1), (IndexRefuzat('neconfirmat', mesaj='x'), 1250, 'unknown', 2), (None, 1251, 'unknown', 3)):
+                raspuns['err'] = err
+                if index:
+                    await scrie(index)
+                    assert val(numar) == str(index) and len(cereri) == n - 1, 'scrisul nu trimite'
+                try:
+                    await apasa()
+                    assert index and not err
+                except HomeAssistantError as ex:
+                    assert ex.translation_key == (err.args[0] if err else 'index_lipsa'), ex
+                await hass.async_block_till_done()
+                assert val(numar) == ramane and len(cereri) == n, (val(numar), cereri)
+        assert cereri[-1] == ('eu@x.ro', 'buna', 'L1', 1251), cereri
         r = await porneste('hidro')   # același cont a doua oară
         r = await flux.async_configure(r['flow_id'], {'email': 'EU@x.ro', 'parola': 'buna'})
         assert r['reason'] == 'already_configured', r
@@ -143,7 +241,7 @@ async def in_ha():
         await hass.async_block_till_done()
         (p,) = flux.async_progress()
         assert p['step_id'] == 'reauth_confirm', p
-        citire['raspuns'] = F
+        citire['raspuns'] = FH
         r = await flux.async_configure(p['flow_id'], {'parola': 'buna'})
         assert r['reason'] == 'reauth_successful', r
         await hass.async_block_till_done()
@@ -224,7 +322,9 @@ async def in_ha():
 ro, en = (json.loads((ROOT / f'custom_components/{DOMAIN}/translations/{k}.json').read_text('utf-8')) for k in ('ro', 'en'))
 chei = lambda d, p='': {p} if not isinstance(d, dict) else set().union(*(chei(v, f'{p}.{k}') for k, v in d.items()))
 assert chei(ro) == chei(en)
+assert set(ro['exceptions']) == {'index_lipsa', *re.findall(r"IndexRefuzat\('(\w+)'", (ROOT / f'custom_components/{DOMAIN}/hidro.py').read_text('utf-8'))}
 parsere()
+autocitire()
 for k in sys.argv[2:]:   # chei făcute de genereaza.py și de serverul de plată, verificate cu cheia publică reală
     assert sys.modules['custom_components.facturi_romania.licenta'].verifica(k, sys.argv[1]), k
 asyncio.run(in_ha())

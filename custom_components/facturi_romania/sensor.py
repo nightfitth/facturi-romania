@@ -2,10 +2,8 @@
 from __future__ import annotations
 
 from homeassistant.components.sensor import SensorDeviceClass, SensorEntity, SensorEntityDescription
-from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
-from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
-from .const import DOMAIN, FURNIZORI
+from .entitate import Entitate
 
 BANI = {'device_class': SensorDeviceClass.MONETARY, 'native_unit_of_measurement': 'RON', 'suggested_display_precision': 2}
 SENZORI = [SensorEntityDescription(key='de_plata', translation_key='de_plata', **BANI),
@@ -18,19 +16,10 @@ async def async_setup_entry(hass, entry, add):
     add(Senzor(entry.runtime_data, entry, loc, d) for loc in entry.runtime_data.data or {} for d in SENZORI)
 
 
-class Senzor(CoordinatorEntity, SensorEntity):
-    _attr_has_entity_name = True
-
+class Senzor(Entitate, SensorEntity):
     def __init__(self, coord, entry, loc, desc):
-        super().__init__(coord)
-        self.loc, self.entity_description = loc, desc
-        self._attr_unique_id = f'{entry.unique_id}_{loc}_{desc.key}'
-        self._attr_device_info = DeviceInfo(identifiers={(DOMAIN, f'{entry.unique_id}_{loc}')}, name=coord.data[loc]['nume'],
-                                            manufacturer=FURNIZORI[entry.data['furnizor']], entry_type=DeviceEntryType.SERVICE)
-
-    @property
-    def available(self):
-        return super().available and self.loc in self.coordinator.data
+        super().__init__(coord, entry, loc, desc.key)
+        self.entity_description = desc
 
     @property
     def native_value(self):
