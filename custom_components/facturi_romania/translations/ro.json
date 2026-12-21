@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "Facturi România",
-        "description": "Alege furnizorul. Ai {zile} de zile gratuite pentru fiecare cont, cu toate funcțiile și fără card. Apoi, dacă îți place, o singură plată mică, fără abonament.",
+        "description": "Alege furnizorul. Integrarea e gratuită, cu toate funcțiile.",
         "menu_options": {
           "digi": "Digi",
           "hidro": "Hidroelectrica",
@@ -65,59 +65,7 @@
       "reauth_successful": "Reconectat."
     },
     "create_entry": {
-      "bun_venit": "🎉 Gata, contul e adăugat! Ai **{zile} de zile gratuite**, cu toate funcțiile și fără card.\n\n🎁 Îți place? Până pe **{reducere}**, licența **pentru totdeauna** e la jumătate de preț: **Configurare → Cumpără licența**."
-    }
-  },
-  "options": {
-    "step": {
-      "proba": {
-        "title": "Licență",
-        "description": "Ai toate funcțiile, gratuit, până pe **{pana}**.\n\n🎁 **Cu cât te hotărăști mai repede, cu atât câștigi mai mult:** în primele zile, licența **pentru totdeauna** e la jumătate de preț. Prețul tău și data până la care ține sunt pe pagina de plată.\n\nO singură plată, fără abonament.\n\nCodul contului: {cod}",
-        "menu_options": {
-          "cafea": "Cumpără licența",
-          "cheie": "Am primit o cheie"
-        }
-      },
-      "cadou": {
-        "title": "Licență",
-        "description": "🎁 **Ești în luna cadou:** ai toate funcțiile, gratuit, până pe **{pana}**.\n\nApoi alegi: un an sau pentru totdeauna. O singură plată, fără abonament.\n\nCodul contului: {cod}",
-        "menu_options": {
-          "cafea": "Cumpără licența",
-          "cheie": "Am primit o cheie"
-        }
-      },
-      "platita": {
-        "title": "Licență",
-        "description": "Mulțumesc! Ai toate funcțiile până pe **{pana}**.\n\n🎁 Banii plătiți nu se pierd: plătești doar diferența și licența rămâne a ta **pentru totdeauna**.\n\nCodul contului: {cod}",
-        "menu_options": {
-          "cafea": "Cumpără licența",
-          "cheie": "Am primit o cheie"
-        }
-      },
-      "expirata": {
-        "title": "Licență",
-        "description": "Perioada gratuită sau licența s-a încheiat pe {pana}. Datele și setările tale sunt la locul lor.\n\nAlegi un an sau pentru totdeauna: o singură plată, fără abonament, iar facturile revin singure.\n\nCodul contului: {cod}",
-        "menu_options": {
-          "cafea": "Cumpără licența",
-          "cheie": "Am primit o cheie"
-        }
-      },
-      "cheie": {
-        "title": "Am primit o cheie",
-        "data": {
-          "cheie": "Cheie de licență"
-        }
-      }
-    },
-    "progress": {
-      "plata": "### [Deschide pagina de plată]({link})\n\n1. Vezi prețul și plătești cu cardul, pe Polar.\n2. Te întorci aici. Lasă fereastra deschisă.\n3. Licența se activează singură, de obicei în două minute. Nu ai nimic de copiat."
-    },
-    "abort": {
-      "fara_plata": "Nu am văzut încă plata. Dacă ai plătit, nu pierzi nimic: licența se activează singură când expiră perioada curentă sau dacă deschizi din nou fereastra asta.",
-      "totdeauna": "🎉 E a ta pentru totdeauna. Nu mai ai nimic de plătit. Mulțumesc!"
-    },
-    "error": {
-      "cheie": "Cheia nu e pentru acest cont sau a expirat."
+      "bun_venit": "🎉 Gata, contul e adăugat!\n\n☕ Îți place? [Oferă-mi o cafea]({cafea}). E de bunăvoie: integrarea rămâne gratuită."
     }
   },
   "entity": {
@@ -151,16 +99,6 @@
       "calendar": {
         "name": "Calendar"
       }
-    }
-  },
-  "issues": {
-    "cadou": {
-      "title": "Facturi România: 🎁 ai primit încă 30 de zile gratuite",
-      "description": "Perioada de probă pentru {cont} s-a încheiat, dar îți las toate funcțiile încă 30 de zile, cadou, până pe **{pana}**. Nu ai nimic de făcut.\n\nDacă îți place, „Află mai multe” îți arată cele două variante: un an sau pentru totdeauna. Poți ignora liniștit mesajul."
-    },
-    "licenta": {
-      "title": "Facturi România: perioada gratuită sau licența s-a încheiat",
-      "description": "Facturile pentru {cont} nu se mai actualizează. Datele și setările tale rămân.\n\n1. Apasă „Află mai multe”.\n2. Alege un an sau pentru totdeauna și plătește cu cardul, pe Polar. O singură plată, fără abonament.\n3. Atât: licența se activează singură, în cel mult 15 minute.\n\nDacă nu vrei licență, poți șterge contul din integrare."
     }
   },
   "exceptions": {

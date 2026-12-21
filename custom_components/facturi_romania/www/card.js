@@ -1,11 +1,12 @@
 // Cardul „Facturi România”: totalul, scadențele, ultimele 12 facturi și trimiterea indexului. Găsește singur entitățile integrării.
+const CAFEA = 'https://revolut.me/bogdanmig';   // la fel ca în const.py
 const TEXTE = {
   ro: { titlu: 'Facturi', total: 'Total de plată', gata: 'Totul e plătit', azi: 'scadent azi', maine: 'scadent mâine', zile: (n) => `scadent în ${n} ${n % 100 < 20 && n % 100 > 0 ? 'zile' : 'de zile'}`,
     trecut: 'scadență depășită', platit: 'plătit', nimic: 'nicio factură încă', fara: 'de plată', lipsa: 'indisponibil', gol: 'Adaugă un cont în Setări → Dispozitive și servicii → Facturi România.',
-    index: 'Index de pe contor', trimite: 'Trimite', sigur: (n) => `Confirmă ${n}`, trimis: 'Index trimis și confirmat.', greseala: 'Scrie indexul, doar cifre.', deschis: (z) => `Poți trimite indexul până pe ${z}`, luni: 'Ultimele facturi' },
+    index: 'Index de pe contor', trimite: 'Trimite', sigur: (n) => `Confirmă ${n}`, trimis: 'Index trimis și confirmat.', greseala: 'Scrie indexul, doar cifre.', deschis: (z) => `Poți trimite indexul până pe ${z}`, luni: 'Ultimele facturi', cafea: 'Îți place? Oferă-mi o cafea' },
   en: { titlu: 'Bills', total: 'Total due', gata: 'All paid', azi: 'due today', maine: 'due tomorrow', zile: (n) => `due in ${n} days`,
     trecut: 'overdue', platit: 'paid', nimic: 'no bills yet', fara: 'due', lipsa: 'unavailable', gol: 'Add an account in Settings → Devices & services → Facturi România.',
-    index: 'Meter index', trimite: 'Send', sigur: (n) => `Confirm ${n}`, trimis: 'Index sent and confirmed.', greseala: 'Type the index, digits only.', deschis: (z) => `You can send the index until ${z}`, luni: 'Latest bills' },
+    index: 'Meter index', trimite: 'Send', sigur: (n) => `Confirm ${n}`, trimis: 'Index sent and confirmed.', greseala: 'Type the index, digits only.', deschis: (z) => `You can send the index until ${z}`, luni: 'Latest bills', cafea: 'Like it? Buy me a coffee' },
 };
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const zi = (s) => { const [a, l, z] = s.slice(0, 10).split('-').map(Number); return new Date(a, l - 1, z); };
@@ -61,7 +62,8 @@ class FacturiRomaniaCard extends HTMLElement {
       form{display:flex;gap:8px;align-items:flex-end;margin:0;padding-bottom:12px} label{flex:1;min-width:0;font-size:.85rem;color:var(--secondary-text-color)}
       input{display:block;box-sizing:border-box;width:100%;min-height:44px;margin-top:4px;padding:0 12px;font-size:1rem;color:var(--primary-text-color);background:var(--secondary-background-color);border:1px solid var(--divider-color);border-radius:8px}
       form button{min-height:44px;padding:0 16px;border:0;border-radius:8px;background:var(--primary-color);color:var(--text-primary-color,#fff)} form button:disabled{opacity:.5} p{margin:0 0 12px;font-size:.9rem}
-    </style><ha-card><div class="sus"><h2>${esc(this._config.title || t.titlu)}</h2>${L.length ? `<div class="total">${stiut ? esc(lei(total)) : '–'}<small>${stiut && total <= 0 ? esc(t.gata) : esc(t.total)}</small></div>` : ''}</div>${L.map(rand).join('') || `<p>${esc(t.gol)}</p>`}</ha-card>`;
+      .cafea{display:block;width:fit-content;margin:12px auto 0;padding:8px 16px;border-radius:999px;background:var(--secondary-background-color);color:var(--primary-text-color);text-decoration:none;font-size:.9rem} .cafea:hover{background:var(--divider-color)} .cafea:focus-visible{outline:2px solid var(--primary-color)}
+    </style><ha-card><div class="sus"><h2>${esc(this._config.title || t.titlu)}</h2>${L.length ? `<div class="total">${stiut ? esc(lei(total)) : '–'}<small>${stiut && total <= 0 ? esc(t.gata) : esc(t.total)}</small></div>` : ''}</div>${L.map(rand).join('') || `<p>${esc(t.gol)}</p>`}${this._config.cafea === false ? '' : `<a class="cafea" href="${CAFEA}" target="_blank" rel="noopener">☕ ${esc(t.cafea)}</a>`}</ha-card>`;   // `cafea: false` în card îl ascunde
     this.shadowRoot.querySelectorAll('[data-info]').forEach((b) => b.addEventListener('click', () => this.dispatchEvent(new CustomEvent('hass-more-info', { bubbles: true, composed: true, detail: { entityId: b.dataset.info } }))));
     this.shadowRoot.querySelectorAll('form').forEach((f) => this._formular(f, L.find((l) => l.id === f.dataset.loc), t));
   }

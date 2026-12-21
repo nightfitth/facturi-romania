@@ -1,13 +1,11 @@
 """python tests/test_facturi.py, într-un mediu cu homeassistant instalat. Fără rețea: furnizorii sunt simulați."""
-import asyncio, base64, json, pathlib, re, shutil, socket, sys, tempfile
+import asyncio, json, pathlib, re, shutil, socket, sys, tempfile
 from datetime import date, datetime, timedelta
 from unittest.mock import AsyncMock, patch
 
 ROOT = pathlib.Path(__file__).parent.parent
 sys.path.insert(0, str(ROOT))
 
-from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
-from aiohttp import web
 from homeassistant import bootstrap, config_entries, loader
 from homeassistant.components.network.network import async_get_network
 from homeassistant.core import CoreState, HomeAssistant
@@ -18,9 +16,7 @@ from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.setup import async_setup_component
 from homeassistant.util import dt as dt_util
 from custom_components.facturi_romania import digi, hidro, salubris, tsiasi
-from custom_components.facturi_romania.const import DOMAIN, IndexRefuzat, LoginRefuzat
-
-b64 = lambda b: base64.urlsafe_b64encode(b).decode().rstrip('=')
+from custom_components.facturi_romania.const import CAFEA, DOMAIN, IndexRefuzat, LoginRefuzat
 
 
 def parsere():
@@ -139,8 +135,6 @@ def autocitire():
 
 
 async def in_ha():
-    priv = Ed25519PrivateKey.generate()
-    cheie = lambda cod, zi: f'{zi:%Y%m%d}.{b64(priv.sign(f"{cod}|{zi:%Y%m%d}".encode()))}'
     tmp = tempfile.mkdtemp()
     for d in ('custom_components', 'blueprints'):
         shutil.copytree(ROOT / d, pathlib.Path(tmp, d))
@@ -167,21 +161,6 @@ async def in_ha():
     mod = (await (await loader.async_get_integration(hass, DOMAIN)).async_get_component())
     cf = (await (await loader.async_get_integration(hass, DOMAIN)).async_get_platform('config_flow'))
     val = lambda s: (st := hass.states.get(s)) and st.state
-    lic_mod = sys.modules[mod.__name__ + '.licenta']
-    # serverul de licențe simulat, peste HTTP real
-    server = {'cheie': None, 'stare': 200, 'cereri': 0}
-
-    async def raspunde(req):
-        server['cereri'] += 1
-        assert list(req.query) == ['cod'], 'serverul primește doar codul contului'
-        return web.json_response({'cheie': server['cheie']}, status=server['stare'])
-    app = web.Application()
-    app.router.add_get('/cheie', raspunde)
-    run = web.AppRunner(app)
-    await run.setup()
-    await (site := web.TCPSite(run, '127.0.0.1', 0)).start()
-    adresa = 'http://127.0.0.1:%d' % site._server.sockets[0].getsockname()[1]
-
     async def pana_cand(f):
         for _ in range(100):
             if f():
@@ -189,7 +168,7 @@ async def in_ha():
             await asyncio.sleep(0.05)
         raise AssertionError('a expirat așteptarea')
 
-    with patch.object(lic_mod, 'SERVER', adresa), patch.object(cf, 'PAUZA', 0.05), patch.dict(mod.CITIRE, {'hidro': fals, 'tsiasi': fals, 'salubris': fals}), patch.object(lic_mod, 'CHEIE_PUBLICA', b64(priv.public_key().public_bytes_raw())):
+    with patch.dict(mod.CITIRE, {'hidro': fals, 'tsiasi': fals, 'salubris': fals}):
         async def porneste(furnizor):
             r = await flux.async_init(DOMAIN, context={'source': 'user'})
             assert r['type'] == 'menu', r
@@ -200,7 +179,7 @@ async def in_ha():
         assert r['errors'] == {'base': 'invalid_auth'}, r
         r = await flux.async_configure(r['flow_id'], {'email': 'eu@x.ro', 'parola': 'buna'})
         assert r['type'] == 'create_entry' and r['description'] in ro['config']['create_entry'], r
-        assert r['description_placeholders'] == {'zile': '45', 'reducere': f'{dt_util.now().date() + timedelta(14):%d.%m.%Y}'}, r
+        assert r['description_placeholders'] == {'cafea': CAFEA}, r
         await hass.async_block_till_done()
         e = hass.config_entries.async_entries(DOMAIN)[0]
         ids = sorted(s.entity_id for s in hass.states.async_all('sensor'))
@@ -324,94 +303,9 @@ async def in_ha():
         await hass.async_block_till_done()
         assert val(bani) == '12.5' and e.runtime_data.update_interval == timedelta(hours=6)
 
-        # ultima zi merge; până atunci serverul nu e întrebat nimic
-        lic, azi = e.runtime_data.lic, dt_util.now().date()
-        assert lic.pana == azi + timedelta(75) and lic.etapa == 'proba'
-        problema = lambda fel='licenta': ir.async_get(hass).async_get_issue(DOMAIN, f'{fel}_{lic.cod}')
-        _, probe = await lic_mod._probe(hass)
-        opt = hass.config_entries.options
-
-        async def vechi(zile, etapa, anunt):   # proba începută acum `zile` zile: ce scrie în „Configurare” și în „Reparații”
-            probe[lic.cod] = (azi - timedelta(zile)).isoformat()
-            assert await hass.config_entries.async_reload(e.entry_id)
-            await hass.async_block_till_done()
-            r = await opt.async_init(e.entry_id)
-            assert r['type'] == 'menu' and r['step_id'] == etapa and etapa in ro['options']['step'], r
-            opt.async_abort(r['flow_id'])
-            assert [f for f in ('cadou', 'licenta') if problema(f)] == ([anunt] if anunt else [])
-        await vechi(45, 'proba', None)
-        # luna cadou începe singură, chiar dacă HA nu e repornit; facturile merg mai departe
-        e.runtime_data.lic = lic_mod.Licenta(lic.cod, azi - timedelta(46), '')
-        await e.runtime_data.async_refresh()
-        assert problema('cadou') and problema('cadou').translation_placeholders['pana'] == f'{azi + timedelta(29):%d.%m.%Y}'
-        await vechi(46, 'cadou', 'cadou')
-        await vechi(75, 'cadou', 'cadou')
-        assert val(bani) == '12.5' and server['cereri'] == 0
-
-        # expirat și neplătit, cu server bun, căzut sau cu cheia altui cont: anunț cu link de plată, fără facturi
-        probe[lic.cod] = (azi - timedelta(76)).isoformat()
-        e.runtime_data.lic.pana = azi - timedelta(1)
-        await e.runtime_data.async_refresh()
-        await pana_cand(problema)
-        await hass.async_block_till_done()
-        assert val(bani) == 'unavailable' and e.state.value == 'loaded'
-        assert problema().learn_more_url.endswith(f'/licenta?cod={lic.cod}&de={azi - timedelta(76):%Y%m%d}') and not problema('cadou')
-        await vechi(76, 'expirata', 'licenta')
-        for server['stare'], server['cheie'] in ((502, None), (200, cheie('0' * 12, azi + timedelta(365))), (200, cheie(lic.cod, azi - timedelta(1)))):
-            n = server['cereri']
-            assert await hass.config_entries.async_reload(e.entry_id) and problema() and not e.options and server['cereri'] == n + 1, server
-
-        # plătește din anunț: cheia vine singură la următoarea întrebare
-        with patch.object(mod, 'REINCEARCA', 0.2):
-            server['cheie'] = None
-            assert await hass.config_entries.async_reload(e.entry_id) and problema()
-            server['cheie'] = cheie(lic.cod, azi + timedelta(365))
-            await pana_cand(lambda: val(bani) == '12.5')
-        assert not problema() and e.options == {'cheie': server['cheie']} and e.runtime_data.lic.pana == azi + timedelta(365)
-
-        # plătește din „Configurare”, înainte de termen: fereastra așteaptă și se închide singură
-        server['cheie'] = e.options['cheie']   # plata veche nu trece drept una nouă
-        r = await opt.async_init(e.entry_id)
-        assert r['step_id'] == 'platita' and not problema(), r
-        r = await opt.async_configure(r['flow_id'], {'next_step_id': 'cafea'})
-        assert r['type'] == 'progress' and r['description_placeholders']['link'].endswith(f'/licenta?cod={lic.cod}&de={azi - timedelta(76):%Y%m%d}'), r
-        await asyncio.sleep(0.3)
-        assert (await opt.async_configure(r['flow_id']))['type'] == 'progress'
-        server['cheie'] = cheie(lic.cod, azi + timedelta(730))
-        await pana_cand(opt._progress[r['flow_id']]._plata.done)
-        while r['type'] in ('progress', 'progress_done'):   # ce face interfața HA când e anunțată că s-a terminat
-            r = await asyncio.wait_for(opt.async_configure(r['flow_id']), 5)
-        assert r['type'] == 'create_entry', r
-        await hass.async_block_till_done()
-        assert e.options == {'cheie': server['cheie']} and e.runtime_data.lic.pana == azi + timedelta(730) and val(bani) == '12.5'
-
-        # cheie pusă de mână: cele false sau expirate sunt refuzate
-        r = await opt.async_init(e.entry_id)
-        r = await opt.async_configure(r['flow_id'], {'next_step_id': 'cheie'})
-        for rea in (cheie('0' * 12, azi + timedelta(9)), cheie(lic.cod, azi - timedelta(1)), 'prostii', 'a.b', cheie(lic.cod, azi).replace(f'{azi:%Y}', '2099', 1)):
-            r = await opt.async_configure(r['flow_id'], {'cheie': rea})
-            assert r['errors'] == {'base': 'cheie'}, (rea, r)
-        r = await opt.async_configure(r['flow_id'], {'cheie': cheie(lic.cod, azi + timedelta(800))})
-        assert r['type'] == 'create_entry', r
-        await hass.async_block_till_done()
-        assert val(bani) == '12.5'
-
-        # pentru totdeauna: nimic de plătit, niciun anunț
-        hass.config_entries.async_update_entry(e, options={'cheie': cheie(lic.cod, date(2099, 12, 31))})
-        assert await hass.config_entries.async_reload(e.entry_id)
-        r = await opt.async_init(e.entry_id)
-        assert r['type'] == 'abort' and r['reason'] == 'totdeauna' and val(bani) == '12.5' and not problema() and not problema('cadou'), r
-
-        # șters și adăugat din nou: proba nu o ia de la capăt
+        # gratuit: fără „Configurare”, fără anunțuri, fără nicio cerere în afară de furnizori
+        assert not e.supports_options and not [k for k in ir.async_get(hass).issues if k[0] == DOMAIN]
         await hass.config_entries.async_remove(e.entry_id)
-        server['cheie'] = None
-        r = await porneste('hidro')
-        r = await flux.async_configure(r['flow_id'], {'email': 'eu@x.ro', 'parola': 'buna'})
-        await hass.async_block_till_done()
-        assert r['description'] is None and not r['result'].runtime_data.lic.activa and problema()
-        await hass.config_entries.async_remove(r['result'].entry_id)
-        assert not problema()
-    await run.cleanup()
     await hass.async_stop(force=True)
     shutil.rmtree(tmp)
 
@@ -422,7 +316,9 @@ assert chei(ro) == chei(en)
 assert set(ro['exceptions']) == {'index_lipsa', *re.findall(r"IndexRefuzat\('(\w+)'", (ROOT / f'custom_components/{DOMAIN}/hidro.py').read_text('utf-8'))}
 parsere()
 autocitire()
-for k in sys.argv[2:]:   # chei făcute de genereaza.py și de serverul de plată, verificate cu cheia publică reală
-    assert sys.modules['custom_components.facturi_romania.licenta'].verifica(k, sys.argv[1]), k
+assert CAFEA.startswith('https://revolut.me/') and 'REVTAG' not in CAFEA, 'linkul de cafea lipsește'
+for f in ('README.md', f'custom_components/{DOMAIN}/www/card.js'):
+    assert CAFEA in (ROOT / f).read_text('utf-8'), f
+assert (ROOT / '.github/FUNDING.yml').read_text('utf-8') == f'custom: ["{CAFEA}"]\n'
 asyncio.run(in_ha())
 print('toate testele trec')
