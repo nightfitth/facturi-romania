@@ -2,7 +2,6 @@
 from datetime import date
 
 DOMAIN = 'facturi_romania'
-CAFEA = 'https://revolut.me/bogdanmig'   # bacșiș de bunăvoie; integrarea e gratuită
 FURNIZORI = {'digi': 'Digi', 'hidro': 'Hidroelectrica', 'tsiasi': 'Termo Service Iași', 'salubris': 'Salubris Iași'}
 
 

@@ -63,9 +63,6 @@
     "abort": {
       "already_configured": "Contul e deja adăugat.",
       "reauth_successful": "Reconectat."
-    },
-    "create_entry": {
-      "bun_venit": "🎉 Gata, contul e adăugat!\n\n☕ Îți place? [Oferă-mi o cafea]({cafea}). E de bunăvoie: integrarea rămâne gratuită."
     }
   },
   "entity": {

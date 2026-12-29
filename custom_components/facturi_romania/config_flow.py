@@ -11,7 +11,7 @@ from homeassistant.core import callback
 from homeassistant.helpers.selector import TextSelector, TextSelectorConfig, TextSelectorType
 
 from . import CITIRE
-from .const import CAFEA, DOMAIN, FURNIZORI, LoginRefuzat
+from .const import DOMAIN, FURNIZORI, LoginRefuzat
 from .digi import Digi
 
 _LOGGER = logging.getLogger(__name__)
@@ -39,7 +39,7 @@ class Flux(ConfigFlow, domain=DOMAIN):
             return self.async_update_reload_and_abort(self._get_reauth_entry(), data=data)
         await self.async_set_unique_id(f'{furnizor}_{self._email.lower()}')
         self._abort_if_unique_id_configured()
-        return self.async_create_entry(title=f'{FURNIZORI[furnizor]} ({self._email})', data=data, description='bun_venit', description_placeholders={'cafea': CAFEA})
+        return self.async_create_entry(title=f'{FURNIZORI[furnizor]} ({self._email})', data=data)
 
     async def _gata_digi(self):
         if self.source != 'reauth':   # te loghezi cu emailul sau cu ID-ul: contul se recunoaște după codul de client
@@ -62,6 +62,9 @@ class Flux(ConfigFlow, domain=DOMAIN):
                 return await self._gata_digi()
             except LoginRefuzat:
                 errors['base'] = 'invalid_auth'
+            except aiohttp.ClientResponseError as err:   # repr-ul ei conține cookie-ul sesiunii
+                _LOGGER.warning('%s: HTTP %s', FURNIZORI[furnizor], err.status)
+                errors['base'] = 'cannot_connect'
             except (OSError, aiohttp.ClientError, ValueError, KeyError, TypeError) as err:
                 _LOGGER.warning('%s: %r', FURNIZORI[furnizor], err)
                 errors['base'] = 'captcha' if str(err) == 'captcha' else 'cannot_connect'

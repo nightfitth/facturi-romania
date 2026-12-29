@@ -63,9 +63,6 @@
     "abort": {
       "already_configured": "The account is already added.",
       "reauth_successful": "Reconnected."
-    },
-    "create_entry": {
-      "bun_venit": "🎉 Done, the account is added!\n\n☕ Like it? [Buy me a coffee]({cafea}). Entirely optional: the integration stays free."
     }
   },
   "entity": {

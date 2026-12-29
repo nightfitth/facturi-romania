@@ -1,5 +1,5 @@
 // Cardul „Facturi România”: totalul, scadențele, ultimele 12 facturi și trimiterea indexului. Găsește singur entitățile integrării.
-const CAFEA = 'https://revolut.me/bogdanmig';   // la fel ca în const.py
+const CAFEA = 'https://revolut.me/bogdanmig';
 const TEXTE = {
   ro: { titlu: 'Facturi', total: 'Total de plată', gata: 'Totul e plătit', azi: 'scadent azi', maine: 'scadent mâine', zile: (n) => `scadent în ${n} ${n % 100 < 20 && n % 100 > 0 ? 'zile' : 'de zile'}`,
     trecut: 'scadență depășită', platit: 'plătit', nimic: 'nicio factură încă', fara: 'de plată', lipsa: 'indisponibil', gol: 'Adaugă un cont în Setări → Dispozitive și servicii → Facturi România.',

@@ -44,6 +44,8 @@ class Coordonator(DataUpdateCoordinator):
                 out = await self.hass.async_add_executor_job(CITIRE[d['furnizor']], d['email'], d['parola'])
         except LoginRefuzat as err:
             raise ConfigEntryAuthFailed(f'{self.name}: reconectează contul') from err
+        except aiohttp.ClientResponseError as err:   # repr-ul ei conține cookie-ul sesiunii: doar codul ajunge în jurnal
+            raise UpdateFailed(f'{self.name}: HTTP {err.status}') from None
         except (OSError, aiohttp.ClientError, ValueError, KeyError, TypeError) as err:   # rețea sau răspuns schimbat
             raise UpdateFailed(f'{self.name}: {err!r}') from err
         self.update_interval = CITESTE

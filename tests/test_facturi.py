@@ -1,11 +1,13 @@
 """python tests/test_facturi.py, într-un mediu cu homeassistant instalat. Fără rețea: furnizorii sunt simulați."""
-import asyncio, json, pathlib, re, shutil, socket, sys, tempfile
+import asyncio, json, logging, pathlib, re, shutil, socket, sys, tempfile
 from datetime import date, datetime, timedelta
 from unittest.mock import AsyncMock, patch
 
 ROOT = pathlib.Path(__file__).parent.parent
 sys.path.insert(0, str(ROOT))
 
+from aiohttp import web
+from aiohttp.test_utils import TestServer
 from homeassistant import bootstrap, config_entries, loader
 from homeassistant.components.network.network import async_get_network
 from homeassistant.core import CoreState, HomeAssistant
@@ -15,8 +17,11 @@ from homeassistant.auth import auth_manager_from_config
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.setup import async_setup_component
 from homeassistant.util import dt as dt_util
+from yarl import URL
 from custom_components.facturi_romania import digi, hidro, salubris, tsiasi
-from custom_components.facturi_romania.const import CAFEA, DOMAIN, IndexRefuzat, LoginRefuzat
+from custom_components.facturi_romania.const import DOMAIN, IndexRefuzat, LoginRefuzat
+
+CAFEA = 'https://revolut.me/bogdanmig'   # doar în README, card și FUNDING, niciodată în ferestrele de configurare
 
 
 def parsere():
@@ -178,8 +183,7 @@ async def in_ha():
         r = await flux.async_configure(r['flow_id'], {'email': 'eu@x.ro', 'parola': 'rea'})
         assert r['errors'] == {'base': 'invalid_auth'}, r
         r = await flux.async_configure(r['flow_id'], {'email': 'eu@x.ro', 'parola': 'buna'})
-        assert r['type'] == 'create_entry' and r['description'] in ro['config']['create_entry'], r
-        assert r['description_placeholders'] == {'cafea': CAFEA}, r
+        assert r['type'] == 'create_entry' and not r.get('description'), r
         await hass.async_block_till_done()
         e = hass.config_entries.async_entries(DOMAIN)[0]
         ids = sorted(s.entity_id for s in hass.states.async_all('sensor'))
@@ -223,6 +227,7 @@ async def in_ha():
         assert r['reason'] == 'already_configured', r
 
         # Digi: parolă, apoi cod SMS
+        reale = {k: getattr(cf.Digi, k) for k in ('_get', 'facturi', 'login')}
         with patch.object(cf.Digi, 'login', AsyncMock(return_value=True)), patch.object(cf.Digi, 'cod', AsyncMock(side_effect=[ValueError, None, None])), \
                 patch.object(cf.Digi, '_get', AsyncMock(return_value=('', '<strong>Cod client: </strong>12345678</p>'))), \
                 patch.object(cf.Digi, 'facturi', AsyncMock(return_value={'cont': F['L1']})):
@@ -240,6 +245,29 @@ async def in_ha():
             n = await flux.async_configure(n['flow_id'], {'email': '12345678', 'parola': 'p'})
             n = await flux.async_configure(n['flow_id'], {'cod': '3'})
             assert n['reason'] == 'already_configured', n
+
+            # digi.ro cade: sesiunea nu ajunge în jurnal, nici la citire, nici la conectare
+            async def cazut(_):
+                return web.Response(status=503, headers={'Set-Cookie': 'sesiune=SECRET'})
+            app = web.Application()
+            app.router.add_route('*', '/{cale:.*}', cazut)
+            jurnal = []
+            prinde = logging.Handler()
+            prinde.emit = lambda rec: jurnal.append(logging.Formatter().format(rec))
+            logging.getLogger().addHandler(prinde)
+            async with TestServer(app) as srv:
+                baza = f'http://localhost:{srv.port}'
+                with patch.multiple(cf.Digi, **reale), patch.object(sys.modules[cf.Digi.__module__], 'BASE', baza):
+                    c = r['result'].runtime_data
+                    c.digi.s.cookie_jar.update_cookies({'sesiune': 'SECRET'}, URL(baza))
+                    await c.async_refresh()
+                    n = await porneste('digi')
+                    n = await flux.async_configure(n['flow_id'], {'email': 'd@x.ro', 'parola': 'p'})
+                    assert n['errors'] == {'base': 'cannot_connect'}, n
+                    flux.async_abort(n['flow_id'])
+            logging.getLogger().removeHandler(prinde)
+            assert not c.last_update_success and c.last_exception.__cause__ is None and c.last_exception.__suppress_context__, 'eroarea cu cookie-ul rămâne legată'
+            assert sum('HTTP 503' in x for x in jurnal) == 2 and 'SECRET' not in ''.join(jurnal), jurnal
             await hass.config_entries.async_remove(r['result'].entry_id)
 
         # cardul e servit, calendarul are scadența și autocitirea, diagnosticul nu scapă date personale
@@ -313,6 +341,7 @@ async def in_ha():
 ro, en = (json.loads((ROOT / f'custom_components/{DOMAIN}/translations/{k}.json').read_text('utf-8')) for k in ('ro', 'en'))
 chei = lambda d, p='': {p} if not isinstance(d, dict) else set().union(*(chei(v, f'{p}.{k}') for k, v in d.items()))
 assert chei(ro) == chei(en)
+assert 'revolut' not in str((ro, en)).lower(), 'HACS nu acceptă linkuri de donație în ferestrele de configurare'
 assert set(ro['exceptions']) == {'index_lipsa', *re.findall(r"IndexRefuzat\('(\w+)'", (ROOT / f'custom_components/{DOMAIN}/hidro.py').read_text('utf-8'))}
 parsere()
 autocitire()
